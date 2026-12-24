@@ -1,6 +1,5 @@
 ﻿using Microsoft.EntityFrameworkCore;
 using NexScholar.Web.Models;
-using System.Reflection.Emit;
 
 namespace NexScholar.Web.Data;
 
@@ -10,9 +9,12 @@ public class AppDbContext : DbContext
 
     public DbSet<Role> Roles => Set<Role>();
     public DbSet<User> Users => Set<User>();
+    public DbSet<Event> Events => Set<Event>();
 
     protected override void OnModelCreating(ModelBuilder b)
     {
+        base.OnModelCreating(b);
+
         b.Entity<User>().HasIndex(u => u.Email).IsUnique();
 
         b.Entity<Role>().HasData(
@@ -20,5 +22,17 @@ public class AppDbContext : DbContext
             new Role { RoleID = 2, RoleName = "Organiser" },
             new Role { RoleID = 3, RoleName = "Trainer" },
             new Role { RoleID = 4, RoleName = "Participant" });
+
+        b.Entity<Event>()
+            .HasOne(e => e.Organiser)
+            .WithMany()
+            .HasForeignKey(e => e.OrganiserID)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        b.Entity<Event>()
+            .HasOne(e => e.Trainer)
+            .WithMany()
+            .HasForeignKey(e => e.TrainerID)
+            .OnDelete(DeleteBehavior.Restrict);
     }
 }

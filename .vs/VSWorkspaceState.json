@@ -2,8 +2,9 @@
   "ExpandedNodes": [
     "",
     "\\NexScholar.Web",
-    "\\NexScholar.Web\\NexScholar.Web"
+    "\\NexScholar.Web\\NexScholar.Web",
+    "\\NexScholar.Web\\NexScholar.Web\\Models"
   ],
-  "SelectedNode": "\\NexScholar.Web\\NexScholar.Web\\Models",
+  "SelectedNode": "\\NexScholar.Web\\NexScholar.Web\\Models\\Role.cs",
   "PreviewInSolutionExplorer": false
 }
