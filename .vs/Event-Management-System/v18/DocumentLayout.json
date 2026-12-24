@@ -1,6 +1,10 @@
 {
   "Version": 1,
+<<<<<<< Updated upstream
   "WorkspaceRootPath": "C:\\xampp\\htdocs\\Event-Management-System\\",
+=======
+  "WorkspaceRootPath": "C:\\Users\\user\\source\\repos\\Event-Management-System\\",
+>>>>>>> Stashed changes
   "Documents": [],
   "DocumentGroupContainers": [
     {
