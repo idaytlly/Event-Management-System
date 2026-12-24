@@ -1,7 +1,9 @@
 {
   "ExpandedNodes": [
     "",
-    "\\NexScholar.Web"
+    "\\NexScholar.Web",
+    "\\NexScholar.Web\\NexScholar.Web"
   ],
+  "SelectedNode": "\\NexScholar.Web\\NexScholar.Web\\Models",
   "PreviewInSolutionExplorer": false
 }
