@@ -1,0 +1,35 @@
+﻿@model NexScholar.PaymentGateway.Models.GatewayTransaction
+
+@{
+    ViewData["Title"] = "NexScholar Dummy Checkout";
+}
+
+<div class="container mt-5" style="max-width: 480px;">
+    <div class="card shadow-sm">
+        <div class="card-header bg-dark text-white">
+            <h5 class="mb-0">NexScholar Payment Gateway (Sandbox)</h5>
+        </div>
+        <div class="card-body">
+            <p class="mb-1"><strong>Booking Ref:</strong>@Model.BookingRef</p>
+            <p class="mb-3"><strong>Amount:</strong>@Model.Currency @Model.Amount.ToString("F2")</p>
+
+            <form method="post" action="/checkout/pay">
+                <input type="hidden" name="bookingRef" value="@Model.BookingRef" />
+                <input type="hidden" name="amount" value="@Model.Amount" />
+                <input type="hidden" name="currency" value="@Model.Currency" />
+
+                <div class="d-grid gap-2">
+                    <button type="submit" name="outcome" value="Success" class="btn btn-success">
+                        Simulate Pay (Success)
+                    </button>
+                    <button type="submit" name="outcome" value="Declined" class="btn btn-warning">
+                        Simulate Card Declined
+                    </button>
+                    <button type="submit" name="outcome" value="Failed" class="btn btn-danger">
+                        Simulate Payment Failed
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>

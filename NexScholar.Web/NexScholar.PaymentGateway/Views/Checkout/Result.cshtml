@@ -1,0 +1,27 @@
+﻿@model NexScholar.PaymentGateway.Models.GatewayTransaction
+
+@{
+    ViewData["Title"] = "Payment Result";
+}
+
+<div class="container mt-5" style="max-width: 520px;">
+    <div class="card shadow-sm">
+        <div class="card-header">
+            <h5 class="mb-0">Transaction Result</h5>
+        </div>
+        <div class="card-body">
+            <p><strong>Transaction ID:</strong> @Model.TransactionID</p>
+            <p><strong>Booking Ref:</strong> @Model.BookingRef</p>
+            <p><strong>Amount:</strong> @Model.Currency @Model.Amount.ToString("F2")</p>
+            <p><strong>Status:</strong> <span class="badge bg-primary">@Model.Status</span></p>
+            <hr />
+            <p class="small text-muted mb-1"><strong>Webhook:</strong> @ViewBag.WebhookMessage</p>
+            <p class="small text-muted text-break"><strong>X-Gateway-Signature:</strong> @ViewBag.Signature</p>
+
+            <a href="/checkout?bookingRef=@Model.BookingRef&amount=@Model.Amount&currency=@Model.Currency"
+               class="btn btn-outline-secondary btn-sm mt-2">
+                Test Another Payment
+            </a>
+        </div>
+    </div>
+</div>
