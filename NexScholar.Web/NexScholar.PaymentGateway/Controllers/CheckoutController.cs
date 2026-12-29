@@ -1,4 +1,5 @@
 ﻿using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
 using NexScholar.PaymentGateway.Data;
 using NexScholar.PaymentGateway.Helpers;
 using NexScholar.PaymentGateway.Models;
@@ -22,7 +23,7 @@ namespace NexScholar.PaymentGateway.Controllers
 
         //GET: /checkout?bookingRef=BK-001&amount=50&currency=MYR
         [HttpGet("/checkout")]
-        public IActionResult Index(string bookingRef, decimal amount, string currency = "MYR")
+        public IActionResult Index(string bookingRef, decimal amount, string currency = "MYR", string? returnUrl = null)
         {
             var tx = new GatewayTransaction
             {
@@ -31,12 +32,13 @@ namespace NexScholar.PaymentGateway.Controllers
                 Currency = currency,
                 Status = "Pending"
             };
+            ViewBag.ReturnUrl = returnUrl;
             return View(tx);
         }
 
         //POST: /checkout/pay
         [HttpPost("/checkout/pay")]
-        public async Task<IActionResult> Pay(string bookingRef, decimal amount, string currency, string outcome)
+        public async Task<IActionResult> Pay(string bookingRef, decimal amount, string currency, string outcome, string? returnUrl = null)
         {
             var tx = new GatewayTransaction
             {
@@ -45,7 +47,7 @@ namespace NexScholar.PaymentGateway.Controllers
                 Currency = string.IsNullOrWhiteSpace(currency) ? "MYR" : currency,
                 Status = outcome // success, declined, failed 
             };
-
+            ViewBag.ReturnUrl = returnUrl;
             _db.GatewayTransactions.Add(tx);
             await _db.SaveChangesAsync();
 
@@ -97,11 +99,22 @@ namespace NexScholar.PaymentGateway.Controllers
 
         //POST: /api/refunds 
         [HttpPost("/api/refunds")]
-        public async Task<IActionResult> Refund([FromBody] RefundRequest request)
+        public async Task<IActionResult> Refund([FromBody] RefundRequest? request)
         {
-            var tx = await _db.GatewayTransactions.FindAsync(request.TransactionID);
+            if(request == null || string.IsNullOrWhiteSpace(request.TransactionID))
+            {
+                return BadRequest(new { error = "TransactionID is required." });
+            }
+
+            var tx = await _db.GatewayTransactions.FirstOrDefaultAsync(t => t.TransactionID == request.TransactionID);
+
             if (tx == null)
-                return NotFound(new { message = "Transaction not found" });
+                return NotFound(new { error = "Transaction not found" });
+
+            if (tx.Status == "Refunded")
+            {
+                return Conflict(new { error = "Transaction has already been refunded." });
+            }
 
             tx.Status = "Refunded";
             await _db.SaveChangesAsync();

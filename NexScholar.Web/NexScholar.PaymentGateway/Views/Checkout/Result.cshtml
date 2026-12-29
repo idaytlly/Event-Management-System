@@ -22,6 +22,13 @@
                class="btn btn-outline-secondary btn-sm mt-2">
                 Test Another Payment
             </a>
+
+            @if (!string.IsNullOrWhiteSpace(ViewBag.ReturnUrl as string))
+            {
+                <a href="@ViewBag.ReturnUrl" class="btn btn-primary mt-3">
+                    Return to NexScholar
+                </a>
+            }
         </div>
     </div>
 </div>
