@@ -9,9 +9,9 @@ namespace NexScholar.Web.Models
         public int EventID { get; set; }
 
         [Required]
-        public int OrganiserID { get; set; }
+        public string OrganiserID { get; set; } = string.Empty;
 
-        public int? TrainerID { get; set; }
+        public string? TrainerID { get; set; }
 
         [Required]
         [StringLength(150)]
@@ -40,9 +40,11 @@ namespace NexScholar.Web.Models
         public string? MeetingLink { get; set; }
 
         [Required]
-        [Column(TypeName = "decimal(10,2)")]
-        [Range(0, 99999.99)]
-        public decimal Fee { get; set; } = 0;
+        [Range(0, 9999999)]
+        public int FeeSen { get; set; } = 0; // Stored in sen (RM50 = 5000)
+
+        [NotMapped]
+        public decimal FeeRM => FeeSen / 100m;
 
         [Required]
         [StringLength(10)]
@@ -62,9 +64,9 @@ namespace NexScholar.Web.Models
 
         // Navigation properties
         [ForeignKey("OrganiserID")]
-        public User? Organiser { get; set; }
+        public ApplicationUser? Organiser { get; set; }
 
         [ForeignKey("TrainerID")]
-        public User? Trainer { get; set; }
+        public ApplicationUser? Trainer { get; set; }
     }
 }
