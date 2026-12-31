@@ -12,7 +12,7 @@ using NexScholar.Web.Data;
 namespace NexScholar.Web.Migrations
 {
     [DbContext(typeof(AppDbContext))]
-    [Migration("20261231062516_InitialIdentityAndEvents")]
+    [Migration("20261231063943_InitialIdentityAndEvents")]
     partial class InitialIdentityAndEvents
     {
         /// <inheritdoc />
