@@ -3,12 +3,19 @@
     ViewData["Title"] = "Sign In";
 }
 
-<div class="row justify-content-center py-4">
-    <div class="col-12 col-sm-10 col-md-7 col-lg-5">
+<div class="row justify-content-center">
+    <div class="col-12 col-sm-10 col-md-7 col-lg-4">
+        <div class="text-center mb-4">
+            <div class="fw-bold fs-2" style="color: var(--ns-primary);">NEXSCHOLAR</div>
+            <div class="text-muted small text-uppercase" style="letter-spacing: 0.06em;">
+                Connecting Minds, Advancing Innovations
+            </div>
+        </div>
+
         <div class="card shadow-sm border-0">
             <div class="card-body p-4">
-                <h2 class="h4 fw-bold mb-1" style="color: var(--ns-primary);">Welcome Back</h2>
-                <p class="text-muted small mb-4">Sign in to access your NexScholar portal.</p>
+                <h2 class="h5 fw-bold mb-1">Sign In</h2>
+                <p class="text-muted small mb-4">Enter your email and password to continue.</p>
 
                 <form asp-action="Login" asp-route-returnUrl="@ViewData["ReturnUrl"]" method="post">
                     <div asp-validation-summary="ModelOnly" class="text-danger small mb-3"></div>
@@ -34,8 +41,8 @@
                 </form>
 
                 <div class="text-center small text-muted mt-3">
-                    New to NexScholar?
-                    <a asp-action="Register" class="fw-semibold text-decoration-none">Create a Participant account</a>
+                    Don't have an account?
+                    <a asp-action="Register" class="fw-semibold text-decoration-none">Sign up</a>
                 </div>
             </div>
         </div>
