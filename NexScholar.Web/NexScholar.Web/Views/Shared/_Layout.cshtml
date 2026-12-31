@@ -10,7 +10,11 @@
 </head>
 <body>
     @{
-        var role = User.IsInRole("Administrator") ? "Administrator"
+        var isSignedIn = User.Identity?.IsAuthenticated == true;
+        var currentController = ViewContext.RouteData.Values["controller"]?.ToString();
+        var currentAction = ViewContext.RouteData.Values["action"]?.ToString();
+        var role = !isSignedIn ? "Guest"
+                 : User.IsInRole("Administrator") ? "Administrator"
                  : User.IsInRole("Organiser") ? "Organiser"
                  : User.IsInRole("Trainer") ? "Trainer"
                  : "Participant";
@@ -28,14 +32,27 @@
                 </a>
             </div>
 
-            <div class="ns-nav-section">@role Portal</div>
+            <div class="ns-nav-section">@(isSignedIn ? $"{role} Portal" : "Public Portal")</div>
 
             <nav class="nav flex-column ns-nav">
-                <a class="nav-link active" asp-controller="Home" asp-action="Index">
+                <a class="nav-link @(currentController == "Home" && currentAction == "Index" ? "active" : "")"
+                   asp-controller="Home" asp-action="Index">
                     <i class="bi bi-grid"></i> Dashboard
                 </a>
 
-                @if (role == "Administrator")
+                @if (!isSignedIn)
+                {
+                    <a class="nav-link" href="#"><i class="bi bi-shield-check"></i> Verify Certificate</a>
+                    <a class="nav-link @(currentController == "Account" && currentAction == "Login" ? "active" : "")"
+                       asp-controller="Account" asp-action="Login">
+                        <i class="bi bi-box-arrow-in-right"></i> Sign In
+                    </a>
+                    <a class="nav-link @(currentController == "Account" && currentAction == "Register" ? "active" : "")"
+                       asp-controller="Account" asp-action="Register">
+                        <i class="bi bi-person-plus"></i> Register
+                    </a>
+                }
+                else if (role == "Administrator")
                 {
                     <a class="nav-link" href="#"><i class="bi bi-people"></i> User Management</a>
                     <a class="nav-link" href="#"><i class="bi bi-calendar-event"></i> All Events</a>
@@ -79,13 +96,24 @@
                 <div class="d-flex align-items-center gap-2 mb-2">
                     <span class="ns-avatar">NS</span>
                     <div class="lh-sm text-truncate">
-                        <div class="fw-semibold small">@(User.Identity?.Name ?? "Guest User")</div>
-                        <div class="text-muted" style="font-size: 0.72rem;">@role</div>
+                        <div class="fw-semibold small text-truncate">@(isSignedIn ? User.Identity?.Name : "Guest User")</div>
+                        <div class="text-muted" style="font-size: 0.72rem;">@(isSignedIn ? role : "Not signed in")</div>
                     </div>
                 </div>
-                <a href="#" class="btn btn-link btn-sm text-danger text-decoration-none p-0">
-                    <i class="bi bi-box-arrow-right me-1"></i> Sign Out
-                </a>
+                @if (isSignedIn)
+                {
+                    <form asp-controller="Account" asp-action="Logout" method="post" class="d-inline">
+                        <button type="submit" class="btn btn-link btn-sm text-danger text-decoration-none p-0">
+                            <i class="bi bi-box-arrow-right me-1"></i> Sign Out
+                        </button>
+                    </form>
+                }
+                else
+                {
+                    <a asp-controller="Account" asp-action="Login" class="btn btn-link btn-sm text-primary text-decoration-none p-0">
+                        <i class="bi bi-box-arrow-in-right me-1"></i> Sign In
+                    </a>
+                }
             </div>
         </aside>
 
@@ -94,12 +122,20 @@
             <header class="ns-topbar">
                 <h1 class="h5 fw-bold mb-0">@(ViewData["Title"] ?? "Dashboard")</h1>
                 <div class="d-flex align-items-center gap-3">
-                    <span class="badge bg-light text-primary border px-3 py-2">
-                        <i class="bi bi-arrow-left-right me-1"></i> @role
-                    </span>
-                    <a href="#" class="text-secondary position-relative" title="Notifications">
-                        <i class="bi bi-bell fs-5"></i>
-                    </a>
+                    @if (isSignedIn)
+                    {
+                        <span class="badge bg-light text-primary border px-3 py-2">
+                            <i class="bi bi-person-badge me-1"></i> @role
+                        </span>
+                        <a href="#" class="text-secondary position-relative" title="Notifications">
+                            <i class="bi bi-bell fs-5"></i>
+                        </a>
+                    }
+                    else
+                    {
+                        <a asp-controller="Account" asp-action="Login" class="btn btn-outline-primary btn-sm px-3">Sign In</a>
+                        <a asp-controller="Account" asp-action="Register" class="btn btn-primary btn-sm px-3">Register</a>
+                    }
                 </div>
             </header>
 
