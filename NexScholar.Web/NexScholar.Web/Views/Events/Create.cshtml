@@ -1,0 +1,110 @@
+﻿@model NexScholar.Web.Models.Event
+@{
+    ViewData["Title"] = "Create Event";
+}
+
+<div class="row justify-content-center">
+    <div class="col-12 col-lg-8">
+        <div class="d-flex align-items-center gap-2 mb-3">
+            <a asp-action="Index" class="btn btn-light border btn-sm">
+                <i class="bi bi-arrow-left me-1"></i> Back
+            </a>
+            <h2 class="h4 fw-bold mb-0">Create Event</h2>
+        </div>
+
+        <div class="card border-0 shadow-sm">
+            <div class="card-body p-4">
+                <form asp-action="Create" method="post">
+                    <div asp-validation-summary="ModelOnly" class="text-danger small mb-3"></div>
+
+                    <div class="mb-3">
+                        <label asp-for="Title" class="form-label fw-semibold small"></label>
+                        <input asp-for="Title" class="form-control" placeholder="e.g., AI Research Workshop 2027" />
+                        <span asp-validation-for="Title" class="text-danger small"></span>
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="Description" class="form-label fw-semibold small"></label>
+                        <textarea asp-for="Description" class="form-control" rows="3" placeholder="Brief summary of the event..."></textarea>
+                        <span asp-validation-for="Description" class="text-danger small"></span>
+                    </div>
+
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-4">
+                            <label asp-for="EventDate" class="form-label fw-semibold small"></label>
+                            <input asp-for="EventDate" type="date" class="form-control" />
+                            <span asp-validation-for="EventDate" class="text-danger small"></span>
+                        </div>
+                        <div class="col-md-4">
+                            <label asp-for="StartTime" class="form-label fw-semibold small"></label>
+                            <input asp-for="StartTime" type="time" class="form-control" />
+                            <span asp-validation-for="StartTime" class="text-danger small"></span>
+                        </div>
+                        <div class="col-md-4">
+                            <label asp-for="EndTime" class="form-label fw-semibold small"></label>
+                            <input asp-for="EndTime" type="time" class="form-control" />
+                            <span asp-validation-for="EndTime" class="text-danger small"></span>
+                        </div>
+                    </div>
+
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-6">
+                            <label asp-for="Venue" class="form-label fw-semibold small"></label>
+                            <input asp-for="Venue" class="form-control" placeholder="Room / Hall (or leave blank for online)" />
+                            <span asp-validation-for="Venue" class="text-danger small"></span>
+                        </div>
+                        <div class="col-md-6">
+                            <label asp-for="MeetingLink" class="form-label fw-semibold small"></label>
+                            <input asp-for="MeetingLink" class="form-control" placeholder="https://..." />
+                            <span asp-validation-for="MeetingLink" class="text-danger small"></span>
+                        </div>
+                    </div>
+
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-4">
+                            <label for="feeRM" class="form-label fw-semibold small">Fee (MYR)</label>
+                            <input id="feeRM" name="feeRM" type="number" step="0.01" min="0" value="0.00" class="form-control" />
+                        </div>
+                        <div class="col-md-4">
+                            <label asp-for="Capacity" class="form-label fw-semibold small"></label>
+                            <input asp-for="Capacity" type="number" min="1" class="form-control" />
+                            <span asp-validation-for="Capacity" class="text-danger small"></span>
+                        </div>
+                        <div class="col-md-4">
+                            <label asp-for="RegistrationDeadline" class="form-label fw-semibold small"></label>
+                            <input asp-for="RegistrationDeadline" type="datetime-local" class="form-control" />
+                            <span asp-validation-for="RegistrationDeadline" class="text-danger small"></span>
+                        </div>
+                    </div>
+
+                    <div class="row g-3 mb-4">
+                        <div class="col-md-6">
+                            <label asp-for="TrainerID" class="form-label fw-semibold small">Assign Trainer</label>
+                            <select asp-for="TrainerID" asp-items="ViewBag.Trainers" class="form-select">
+                                <option value="">-- Unassigned --</option>
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label asp-for="Status" class="form-label fw-semibold small"></label>
+                            <select asp-for="Status" class="form-select">
+                                <option value="Draft">Draft</option>
+                                <option value="Published">Published</option>
+                                <option value="Closed">Closed</option>
+                                <option value="Cancelled">Cancelled</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="d-flex justify-content-end gap-2">
+                        <a asp-action="Index" class="btn btn-light border">Cancel</a>
+                        <button type="submit" class="btn btn-primary px-4">Create Event</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

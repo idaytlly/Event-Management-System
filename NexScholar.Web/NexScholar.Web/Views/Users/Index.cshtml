@@ -1,0 +1,92 @@
+﻿@model IEnumerable<NexScholar.Web.Models.UserListItemViewModel>
+@{
+    ViewData["Title"] = "User Management";
+    var roles = ViewBag.Roles as string[] ?? ["Administrator", "Organiser", "Trainer", "Participant"];
+    var currentUserEmail = User.Identity?.Name;
+}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h2 class="h4 fw-bold mb-1">User Management</h2>
+        <p class="text-muted small mb-0">Manage user roles and account status across NexScholar.</p>
+    </div>
+    <span class="badge bg-light text-primary border px-3 py-2">
+        @Model.Count() Users
+    </span>
+</div>
+
+<div class="card border-0 shadow-sm">
+    <div class="table-responsive">
+        <table class="table align-middle mb-0">
+            <thead class="table-light small text-muted text-uppercase">
+                <tr>
+                    <th class="ps-4">User</th>
+                    <th>Role</th>
+                    <th>Status</th>
+                    <th>Joined</th>
+                    <th class="text-end pe-4">Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var user in Model)
+                {
+                    var isSelf = string.Equals(user.Email, currentUserEmail, StringComparison.OrdinalIgnoreCase);
+                    <tr>
+                        <td class="ps-4">
+                            <div class="fw-semibold">@user.FullName</div>
+                            <div class="text-muted small">@user.Email</div>
+                        </td>
+                        <td>
+                            <form asp-action="UpdateRole" method="post" class="d-flex gap-2 align-items-center">
+                                <input type="hidden" name="id" value="@user.Id" />
+                                <select name="role" class="form-select form-select-sm" style="width: auto;" onchange="this.form.submit()">
+                                    @foreach (var r in roles)
+                                    {
+                                        <option value="@r" selected="@(r == user.Role)">@r</option>
+                                    }
+                                </select>
+                            </form>
+                        </td>
+                        <td>
+                            @if (user.IsActive)
+                            {
+                                <span class="badge bg-success-subtle text-success px-3 py-1">Active</span>
+                            }
+                            else
+                            {
+                                <span class="badge bg-danger-subtle text-danger px-3 py-1">Inactive</span>
+                            }
+                        </td>
+                        <td class="small text-muted">
+                            @user.CreatedAt.ToString("dd MMM yyyy")
+                        </td>
+                        <td class="text-end pe-4">
+                            @if (isSelf)
+                            {
+                                <span class="text-muted small fst-italic">Current Account</span>
+                            }
+                            else
+                            {
+                                <form asp-action="ToggleActive" method="post" class="d-inline">
+                                    <input type="hidden" name="id" value="@user.Id" />
+                                    @if (user.IsActive)
+                                    {
+                                        <button type="submit" class="btn btn-light border text-danger btn-sm">
+                                            Deactivate
+                                        </button>
+                                    }
+                                    else
+                                    {
+                                        <button type="submit" class="btn btn-outline-primary btn-sm">
+                                            Activate
+                                        </button>
+                                    }
+                                </form>
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

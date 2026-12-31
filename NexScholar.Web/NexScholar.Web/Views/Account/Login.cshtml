@@ -1,4 +1,5 @@
 ﻿@model NexScholar.Web.Models.LoginViewModel
+@inject Microsoft.AspNetCore.Hosting.IWebHostEnvironment Env
 @{
     ViewData["Title"] = "Sign In";
 }
@@ -17,7 +18,7 @@
                 <h2 class="h5 fw-bold mb-1">Sign In</h2>
                 <p class="text-muted small mb-4">Enter your email and password to continue.</p>
 
-                <form asp-action="Login" asp-route-returnUrl="@ViewData["ReturnUrl"]" method="post">
+                <form id="loginForm" asp-action="Login" asp-route-returnUrl="@ViewData["ReturnUrl"]" method="post">
                     <div asp-validation-summary="ModelOnly" class="text-danger small mb-3"></div>
 
                     <div class="mb-3">
@@ -46,9 +47,53 @@
                 </div>
             </div>
         </div>
+
+        @if (Env.IsDevelopment())
+        {
+            <div class="card shadow-sm border-0 mt-3">
+                <div class="card-body p-3">
+                    <div class="text-center text-muted fw-semibold text-uppercase mb-2" style="font-size: 0.68rem; letter-spacing: 0.06em;">
+                        Quick Test Login (Dev Only)
+                    </div>
+                    <div class="row g-2">
+                        <div class="col-6">
+                            <button type="button" class="btn btn-outline-primary btn-sm w-100"
+                                    onclick="quickLogin('admin@nexscholar.my', 'NexScholar@123')">
+                                <i class="bi bi-shield-lock me-1"></i> Admin
+                            </button>
+                        </div>
+                        <div class="col-6">
+                            <button type="button" class="btn btn-outline-primary btn-sm w-100"
+                                    onclick="quickLogin('organiser@nexscholar.my', 'NexScholar@123')">
+                                <i class="bi bi-calendar-event me-1"></i> Organiser
+                            </button>
+                        </div>
+                        <div class="col-6">
+                            <button type="button" class="btn btn-outline-primary btn-sm w-100"
+                                    onclick="quickLogin('trainer@nexscholar.my', 'NexScholar@123')">
+                                <i class="bi bi-easel me-1"></i> Trainer
+                            </button>
+                        </div>
+                        <div class="col-6">
+                            <button type="button" class="btn btn-outline-primary btn-sm w-100"
+                                    onclick="quickLogin('participant@nexscholar.my', 'NexScholar@123')">
+                                <i class="bi bi-person me-1"></i> Participant
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        }
     </div>
 </div>
 
 @section Scripts {
     <partial name="_ValidationScriptsPartial" />
+    <script>
+        function quickLogin(email, password) {
+            document.getElementById('Email').value = email;
+            document.getElementById('Password').value = password;
+            document.getElementById('loginForm').submit();
+        }
+    </script>
 }
