@@ -1,0 +1,91 @@
+﻿@model NexScholar.Web.Models.Event
+@{
+    ViewData["Title"] = Model.Title;
+    var canManage = User.IsInRole("Administrator") || User.IsInRole("Organiser");
+    var badgeClass = Model.Status switch
+    {
+        "Published" => "bg-success-subtle text-success",
+        "Closed" => "bg-warning-subtle text-warning-emphasis",
+        "Cancelled" => "bg-danger-subtle text-danger",
+        _ => "bg-secondary-subtle text-secondary"
+    };
+}
+
+<div class="row justify-content-center">
+    <div class="col-12 col-lg-8">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <a asp-action="Index" class="btn btn-light border btn-sm">
+                <i class="bi bi-arrow-left me-1"></i> Back to Events
+            </a>
+            @if (canManage)
+            {
+                <a asp-action="Edit" asp-route-id="@Model.EventID" class="btn btn-outline-primary btn-sm">
+                    <i class="bi bi-pencil me-1"></i> Edit Event
+                </a>
+            }
+        </div>
+
+        <div class="card border-0 shadow-sm">
+            <div class="card-body p-4">
+                <div class="d-flex justify-content-between align-items-start gap-2 mb-3">
+                    <div>
+                        <span class="badge @badgeClass px-3 py-1 mb-2">@Model.Status</span>
+                        <h2 class="h4 fw-bold mb-0">@Model.Title</h2>
+                    </div>
+                    <div class="text-end">
+                        <div class="small text-muted">Fee</div>
+                        <div class="h5 fw-bold mb-0" style="color: var(--ns-primary);">
+                            @(Model.FeeSen == 0 ? "Free" : $"{Model.Currency} {Model.FeeRM:N2}")
+                        </div>
+                    </div>
+                </div>
+
+                <p class="text-secondary mb-4">
+                    @(string.IsNullOrWhiteSpace(Model.Description) ? "No description provided." : Model.Description)
+                </p>
+
+                <div class="row g-3 pt-3 border-top small">
+                    <div class="col-sm-6">
+                        <div class="text-muted">Date</div>
+                        <div class="fw-semibold">@Model.EventDate.ToString("dddd, dd MMMM yyyy")</div>
+                    </div>
+                    <div class="col-sm-6">
+                        <div class="text-muted">Time</div>
+                        <div class="fw-semibold">
+                            @DateTime.Today.Add(Model.StartTime).ToString("h:mm tt") – @DateTime.Today.Add(Model.EndTime).ToString("h:mm tt")
+                        </div>
+                    </div>
+                    <div class="col-sm-6">
+                        <div class="text-muted">Venue</div>
+                        <div class="fw-semibold">@(string.IsNullOrWhiteSpace(Model.Venue) ? "Online / TBA" : Model.Venue)</div>
+                    </div>
+                    <div class="col-sm-6">
+                        <div class="text-muted">Capacity</div>
+                        <div class="fw-semibold">@Model.Capacity participants</div>
+                    </div>
+                    <div class="col-sm-6">
+                        <div class="text-muted">Organiser</div>
+                        <div class="fw-semibold">@(Model.Organiser?.FullName ?? "-")</div>
+                    </div>
+                    <div class="col-sm-6">
+                        <div class="text-muted">Trainer</div>
+                        <div class="fw-semibold">@(Model.Trainer?.FullName ?? "Unassigned")</div>
+                    </div>
+                    <div class="col-sm-6">
+                        <div class="text-muted">Registration Deadline</div>
+                        <div class="fw-semibold">@Model.RegistrationDeadline.ToString("dd MMM yyyy, h:mm tt")</div>
+                    </div>
+                    @if (!string.IsNullOrWhiteSpace(Model.MeetingLink))
+                    {
+                        <div class="col-sm-6">
+                            <div class="text-muted">Meeting Link</div>
+                            <a href="@Model.MeetingLink" target="_blank" rel="noopener noreferrer" class="fw-semibold text-decoration-none">
+                                Join Link <i class="bi bi-box-arrow-up-right ms-1"></i>
+                            </a>
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
