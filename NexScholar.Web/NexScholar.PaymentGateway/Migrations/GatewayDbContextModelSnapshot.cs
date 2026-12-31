@@ -27,8 +27,8 @@ namespace NexScholar.PaymentGateway.Migrations
                     b.Property<string>("TransactionID")
                         .HasColumnType("nvarchar(450)");
 
-                    b.Property<decimal>("Amount")
-                        .HasColumnType("decimal(18,2)");
+                    b.Property<int>("AmountSen")
+                        .HasColumnType("int");
 
                     b.Property<string>("BookingRef")
                         .IsRequired()

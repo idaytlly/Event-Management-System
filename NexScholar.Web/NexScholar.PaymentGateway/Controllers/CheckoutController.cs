@@ -21,14 +21,14 @@ namespace NexScholar.PaymentGateway.Controllers
             _http = new HttpClient();
         }
 
-        //GET: /checkout?bookingRef=BK-001&amount=50&currency=MYR
+        //GET: /checkout?bookingRef=BK-001&amountSen=5000&currency=MYR
         [HttpGet("/checkout")]
-        public IActionResult Index(string bookingRef, decimal amount, string currency = "MYR", string? returnUrl = null)
+        public IActionResult Index(string bookingRef = "BK-TEST", int amountSen = 5000, string currency = "MYR", string? returnUrl = null)
         {
             var tx = new GatewayTransaction
             {
                 BookingRef = bookingRef ?? "BK-TEST",
-                Amount = amount,
+                AmountSen = amountSen,
                 Currency = currency,
                 Status = "Pending"
             };
@@ -38,14 +38,16 @@ namespace NexScholar.PaymentGateway.Controllers
 
         //POST: /checkout/pay
         [HttpPost("/checkout/pay")]
-        public async Task<IActionResult> Pay(string bookingRef, decimal amount, string currency, string outcome, string? returnUrl = null)
+        public async Task<IActionResult> Pay(string bookingRef, int amountSen, string currency, string outcome, string? returnUrl = null)
         {
             var tx = new GatewayTransaction
             {
-                BookingRef = string.IsNullOrWhiteSpace(bookingRef) ? "BK-TEST" : bookingRef,
-                Amount = amount,
-                Currency = string.IsNullOrWhiteSpace(currency) ? "MYR" : currency,
-                Status = outcome // success, declined, failed 
+                TransactionID = Guid.NewGuid().ToString("N"),
+                BookingRef = bookingRef,
+                AmountSen = amountSen,
+                Currency = currency,
+                Status = outcome, // success, declined, failed 
+                CreatedAt = DateTime.UtcNow
             };
             ViewBag.ReturnUrl = returnUrl;
             _db.GatewayTransactions.Add(tx);
@@ -57,9 +59,10 @@ namespace NexScholar.PaymentGateway.Controllers
 
             var payloadObj = new
             {
-                transactionId = tx.TransactionID,
+                gatewayEventId = Guid.NewGuid().ToString("N"),
+                gatewayPaymentId = tx.TransactionID,
                 bookingRef = tx.BookingRef,
-                amount = tx.Amount,
+                amountSen = tx.AmountSen,
                 currency = tx.Currency,
                 status = tx.Status,
                 timestamp = tx.CreatedAt,
@@ -119,9 +122,15 @@ namespace NexScholar.PaymentGateway.Controllers
             tx.Status = "Refunded";
             await _db.SaveChangesAsync();
 
+            var gatewayRefundId = Guid.NewGuid().ToString("N");
+
             return Ok(new
             {
-                transactionId = tx.TransactionID,
+                gatewayRefundId = Guid.NewGuid().ToString("N"),
+                gatewayPaymentId = tx.TransactionID,
+                bookingRef = tx.BookingRef, 
+                amountSen = tx.AmountSen,
+                currency = tx.Currency,
                 status = tx.Status,
                 refundedAt = DateTime.UtcNow
             });

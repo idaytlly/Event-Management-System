@@ -1,34 +1,123 @@
 ﻿@model NexScholar.PaymentGateway.Models.GatewayTransaction
 
 @{
-    ViewData["Title"] = "Payment Result";
+    ViewData["Title"] = Model.Status == "Success" ? "Payment Successful" : "Payment Result";
+    var isSuccess = Model.Status == "Success";
+    var amountRm = (Model.AmountSen / 100.0m).ToString("F2");
+    var returnUrl = ViewBag.ReturnUrl as string;
+
+    var pillStyle = Model.Status == "Success"
+        ? "background-color:#dcfce7; color:#15803d; border:1px solid #bbf7d0;"
+        : Model.Status == "Declined"
+            ? "background-color:#fef3c7; color:#b45309; border:1px solid #fde68a;"
+            : "background-color:#fee2e2; color:#b91c1c; border:1px solid #fecaca;";
 }
 
-<div class="container mt-5" style="max-width: 520px;">
-    <div class="card shadow-sm">
-        <div class="card-header">
-            <h5 class="mb-0">Transaction Result</h5>
-        </div>
-        <div class="card-body">
-            <p><strong>Transaction ID:</strong> @Model.TransactionID</p>
-            <p><strong>Booking Ref:</strong> @Model.BookingRef</p>
-            <p><strong>Amount:</strong> @Model.Currency @Model.Amount.ToString("F2")</p>
-            <p><strong>Status:</strong> <span class="badge bg-primary">@Model.Status</span></p>
-            <hr />
-            <p class="small text-muted mb-1"><strong>Webhook:</strong> @ViewBag.WebhookMessage</p>
-            <p class="small text-muted text-break"><strong>X-Gateway-Signature:</strong> @ViewBag.Signature</p>
+<style>
+    body {
+        background-color: #f4f6fa;
+        font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+        color: #0f172a;
+    }
 
-            <a href="/checkout?bookingRef=@Model.BookingRef&amount=@Model.Amount&currency=@Model.Currency"
-               class="btn btn-outline-secondary btn-sm mt-2">
-                Test Another Payment
-            </a>
+    .ns-card {
+        background: #ffffff;
+        border: 1px solid #e5e7eb;
+        border-radius: 16px;
+        box-shadow: 0 4px 20px rgba(15, 23, 42, 0.04);
+    }
 
-            @if (!string.IsNullOrWhiteSpace(ViewBag.ReturnUrl as string))
+    .ns-brand {
+        color: #1d4ed8;
+        font-weight: 800;
+        letter-spacing: 0.03em;
+    }
+
+    .ns-summary-box {
+        background-color: #f8fafc;
+        border: 1px solid #e2e8f0;
+        border-radius: 12px;
+    }
+
+    .btn-ns-primary {
+        background-color: #1d4ed8;
+        border-color: #1d4ed8;
+        color: #ffffff;
+        border-radius: 10px;
+    }
+
+        .btn-ns-primary:hover {
+            background-color: #1e40af;
+            border-color: #1e40af;
+            color: #ffffff;
+        }
+</style>
+
+<div class="container mt-5 mb-5" style="max-width: 520px;">
+    <div class="ns-card p-4 p-md-5">
+        <div class="text-center mb-4">
+            <div class="ns-brand small mb-3">NEXSCHOLAR PAYMENT GATEWAY</div>
+
+            @if (isSuccess)
             {
-                <a href="@ViewBag.ReturnUrl" class="btn btn-primary mt-3">
+                <div class="rounded-circle bg-success bg-opacity-10 text-success d-inline-flex align-items-center justify-content-center mb-3" style="width: 60px; height: 60px; font-size: 1.75rem;">
+                    &#10003;
+                </div>
+                <h4 class="fw-bold mb-1">Payment Successful</h4>
+                <p class="text-muted small mb-0">Thank you! Your payment has been processed and confirmed.</p>
+            }
+            else
+            {
+                <div class="rounded-circle bg-danger bg-opacity-10 text-danger d-inline-flex align-items-center justify-content-center mb-3" style="width: 60px; height: 60px; font-size: 1.75rem;">
+                    &#10005;
+                </div>
+                <h4 class="fw-bold mb-1">Payment @Model.Status</h4>
+                <p class="text-muted small mb-0">No charges were made. You may return to NexScholar and try again.</p>
+            }
+        </div>
+
+        <div class="ns-summary-box p-3 mb-4">
+            <div class="d-flex justify-content-between align-items-center py-2 border-bottom">
+                <span class="small text-muted">Transaction ID</span>
+                <code class="text-dark fw-semibold text-break text-end ms-2">@Model.TransactionID</code>
+            </div>
+            <div class="d-flex justify-content-between align-items-center py-2 border-bottom">
+                <span class="small text-muted">Booking Ref</span>
+                <span class="fw-semibold text-dark">@Model.BookingRef</span>
+            </div>
+            <div class="d-flex justify-content-between align-items-center py-2 border-bottom">
+                <span class="small text-muted">Status</span>
+                <span class="badge rounded-pill px-3 py-1 fw-semibold" style="@pillStyle font-size:0.75rem;">
+                    @Model.Status
+                </span>
+            </div>
+            <div class="d-flex justify-content-between align-items-center py-2 border-bottom">
+                <span class="small text-muted">Date &amp; Time (UTC)</span>
+                <span class="fw-semibold text-dark">@Model.CreatedAt.ToString("dd MMM yyyy, HH:mm")</span>
+            </div>
+            <div class="d-flex justify-content-between align-items-center py-2">
+                <span class="small text-muted">Amount</span>
+                <span class="fw-bold text-dark fs-5">@Model.Currency @amountRm</span>
+            </div>
+        </div>
+
+        <div class="d-grid gap-2">
+            @if (!string.IsNullOrWhiteSpace(returnUrl))
+            {
+                <a href="@returnUrl" class="btn btn-ns-primary fw-semibold py-2">
                     Return to NexScholar
                 </a>
             }
+            else
+            {
+                <a href="/" class="btn btn-outline-secondary fw-semibold py-2" style="border-radius:10px;">
+                    Done
+                </a>
+            }
+        </div>
+
+        <div class="text-center mt-4 pt-3 border-top">
+            <small class="text-muted">Official Receipt &bull; Secured by <strong>NexScholar Pay</strong></small>
         </div>
     </div>
 </div>
