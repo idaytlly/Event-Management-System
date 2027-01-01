@@ -48,20 +48,44 @@ public class UsersController : Controller
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> UpdateRole(string id, string role)
     {
-        if (!AllowedRoles.Contains(role))
+        if (string.IsNullOrWhiteSpace(id) || string.IsNullOrWhiteSpace(role) || !AllowedRoles.Contains(role))
             return BadRequest();
 
         var user = await _userManager.FindByIdAsync(id);
         if (user == null)
             return NotFound();
 
-        var currentRoles = await _userManager.GetRolesAsync(user);
-        if (currentRoles.Any())
+        if (user.Id == _userManager.GetUserId(User) && role != "Administrator")
         {
-            await _userManager.RemoveFromRolesAsync(user, currentRoles);
+            TempData["Error"] = "You cannot remove your own Administrator role.";
+            return RedirectToAction(nameof(Index));
         }
 
-        await _userManager.AddToRoleAsync(user, role);
+        var currentRoles = await _userManager.GetRolesAsync(user);
+        if (currentRoles.Count == 1 && currentRoles[0] == role)
+            return RedirectToAction(nameof(Index));
+
+        if (currentRoles.Any())
+        {
+            var removeResult = await _userManager.RemoveFromRolesAsync(user, currentRoles);
+            if (!removeResult.Succeeded)
+            {
+                TempData["Error"] = "Failed to update user role. Please try again.";
+                return RedirectToAction(nameof(Index));
+            }
+        }
+
+        var addResult = await _userManager.AddToRoleAsync(user, role);
+        if (!addResult.Succeeded)
+        {
+            TempData["Error"] = "Failed to assign the new role. Please try again.";
+            return RedirectToAction(nameof(Index));
+        }
+
+        await _userManager.UpdateSecurityStampAsync(user);
+
+        var displayName = string.IsNullOrWhiteSpace(user.FullName) ? (user.Email ?? "user") : user.FullName;
+        TempData["Success"] = $"Updated {displayName}'s role to {role}.";
         return RedirectToAction(nameof(Index));
     }
 
@@ -70,16 +94,37 @@ public class UsersController : Controller
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> ToggleActive(string id)
     {
+        if (string.IsNullOrWhiteSpace(id))
+            return BadRequest();
+
         var user = await _userManager.FindByIdAsync(id);
         if (user == null)
             return NotFound();
 
         // Prevent admin from locking themselves out
         if (user.Id == _userManager.GetUserId(User))
+        {
+            TempData["Error"] = "You cannot deactivate your own account.";
             return RedirectToAction(nameof(Index));
+        }
 
         user.IsActive = !user.IsActive;
-        await _userManager.UpdateAsync(user);
+        var updateResult = await _userManager.UpdateAsync(user);
+        if (!updateResult.Succeeded)
+        {
+            TempData["Error"] = "Failed to update account status. Please try again.";
+            return RedirectToAction(nameof(Index));
+        }
+
+        if (!user.IsActive)
+        {
+            await _userManager.UpdateSecurityStampAsync(user);
+        }
+
+        var displayName = string.IsNullOrWhiteSpace(user.FullName) ? (user.Email ?? "user") : user.FullName;
+        TempData["Success"] = user.IsActive
+            ? $"Reactivated {displayName}'s account."
+            : $"Deactivated {displayName}'s account.";
         return RedirectToAction(nameof(Index));
     }
 }

@@ -48,7 +48,12 @@ public class AccountController : Controller
 
         if (!user.IsActive)
         {
-            ModelState.AddModelError(string.Empty, "This account has been deactivated.");
+            var passwordValid = await _userManager.CheckPasswordAsync(user, model.Password);
+            ModelState.AddModelError(
+                string.Empty,
+                passwordValid
+                    ? "This account has been deactivated. Please contact an administrator."
+                    : "Invalid email or password.");
             return View(model);
         }
 

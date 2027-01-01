@@ -241,6 +241,9 @@ namespace NexScholar.Web.Migrations
                     b.Property<int>("Capacity")
                         .HasColumnType("int");
 
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
                     b.Property<string>("Currency")
                         .IsRequired()
                         .HasMaxLength(10)
@@ -250,18 +253,8 @@ namespace NexScholar.Web.Migrations
                         .HasMaxLength(2000)
                         .HasColumnType("nvarchar(2000)");
 
-                    b.Property<TimeSpan>("EndTime")
-                        .HasColumnType("time");
-
-                    b.Property<DateTime>("EventDate")
-                        .HasColumnType("datetime2");
-
                     b.Property<int>("FeeSen")
                         .HasColumnType("int");
-
-                    b.Property<string>("MeetingLink")
-                        .HasMaxLength(500)
-                        .HasColumnType("nvarchar(500)");
 
                     b.Property<string>("OrganiserID")
                         .IsRequired()
@@ -270,8 +263,10 @@ namespace NexScholar.Web.Migrations
                     b.Property<DateTime>("RegistrationDeadline")
                         .HasColumnType("datetime2");
 
-                    b.Property<TimeSpan>("StartTime")
-                        .HasColumnType("time");
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
 
                     b.Property<string>("Status")
                         .IsRequired()
@@ -286,10 +281,6 @@ namespace NexScholar.Web.Migrations
                     b.Property<string>("TrainerID")
                         .HasColumnType("nvarchar(450)");
 
-                    b.Property<string>("Venue")
-                        .HasMaxLength(250)
-                        .HasColumnType("nvarchar(250)");
-
                     b.HasKey("EventID");
 
                     b.HasIndex("OrganiserID");
@@ -297,6 +288,86 @@ namespace NexScholar.Web.Migrations
                     b.HasIndex("TrainerID");
 
                     b.ToTable("Events");
+                });
+
+            modelBuilder.Entity("NexScholar.Web.Models.EventSession", b =>
+                {
+                    b.Property<int>("SessionID")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("SessionID"));
+
+                    b.Property<string>("DeliveryMode")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<DateTime>("EndsAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("EventID")
+                        .HasColumnType("int");
+
+                    b.Property<string>("MeetingLink")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<string>("SessionTitle")
+                        .HasMaxLength(120)
+                        .HasColumnType("nvarchar(120)");
+
+                    b.Property<DateTime>("StartsAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Venue")
+                        .HasMaxLength(250)
+                        .HasColumnType("nvarchar(250)");
+
+                    b.HasKey("SessionID");
+
+                    b.HasIndex("EventID", "StartsAt");
+
+                    b.ToTable("EventSessions");
+                });
+
+            modelBuilder.Entity("NexScholar.Web.Models.EventStatusHistory", b =>
+                {
+                    b.Property<int>("StatusHistoryID")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("StatusHistoryID"));
+
+                    b.Property<DateTime>("ChangedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("ChangedByID")
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<int>("EventID")
+                        .HasColumnType("int");
+
+                    b.Property<string>("FromStatus")
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
+                    b.Property<string>("Remarks")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<string>("ToStatus")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
+                    b.HasKey("StatusHistoryID");
+
+                    b.HasIndex("ChangedByID");
+
+                    b.HasIndex("EventID", "ChangedAt");
+
+                    b.ToTable("EventStatusHistories");
                 });
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRoleClaim<string>", b =>
@@ -366,6 +437,42 @@ namespace NexScholar.Web.Migrations
                     b.Navigation("Organiser");
 
                     b.Navigation("Trainer");
+                });
+
+            modelBuilder.Entity("NexScholar.Web.Models.EventSession", b =>
+                {
+                    b.HasOne("NexScholar.Web.Models.Event", "Event")
+                        .WithMany("Sessions")
+                        .HasForeignKey("EventID")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Event");
+                });
+
+            modelBuilder.Entity("NexScholar.Web.Models.EventStatusHistory", b =>
+                {
+                    b.HasOne("NexScholar.Web.Models.ApplicationUser", "ChangedBy")
+                        .WithMany()
+                        .HasForeignKey("ChangedByID")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("NexScholar.Web.Models.Event", "Event")
+                        .WithMany("StatusHistories")
+                        .HasForeignKey("EventID")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("ChangedBy");
+
+                    b.Navigation("Event");
+                });
+
+            modelBuilder.Entity("NexScholar.Web.Models.Event", b =>
+                {
+                    b.Navigation("Sessions");
+
+                    b.Navigation("StatusHistories");
                 });
 #pragma warning restore 612, 618
         }
