@@ -3,6 +3,7 @@
     var isAdmin = User.IsInRole("Administrator");
     var isOrganiser = User.IsInRole("Organiser");
     var isTrainer = User.IsInRole("Trainer");
+    var isStaff = isAdmin || isOrganiser || isTrainer;
     var canManage = isAdmin || isOrganiser;
 
     ViewData["Title"] = isAdmin ? "All Events"
@@ -141,7 +142,7 @@ else
 
                         <div class="d-flex gap-2 pt-2 border-top">
                             <a asp-action="Details" asp-route-id="@item.EventID" class="btn btn-outline-primary btn-sm flex-fill">
-                                Details &amp; Timeline
+                                @(isStaff ? "Details & Timeline" : "View Details")
                             </a>
                             @if (canEdit)
                             {
