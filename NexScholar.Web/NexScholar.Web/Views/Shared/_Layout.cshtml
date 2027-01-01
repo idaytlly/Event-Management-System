@@ -1,0 +1,257 @@
+﻿<!DOCTYPE html>
+<html lang="en" data-theme="light" data-bs-theme="light">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] — NexScholar</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="anonymous" />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap" />
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+</head>
+<body>
+    @{
+        var isSignedIn = User.Identity?.IsAuthenticated == true;
+        var currentController = ViewContext.RouteData.Values["controller"]?.ToString();
+        var currentAction = ViewContext.RouteData.Values["action"]?.ToString();
+        var role = !isSignedIn ? "Guest"
+                 : User.IsInRole("Administrator") ? "Administrator"
+                 : User.IsInRole("Organiser") ? "Organiser"
+                 : User.IsInRole("Trainer") ? "Trainer"
+                 : "Participant";
+
+        var userEmail = User.Identity?.Name ?? "";
+        var localPart = userEmail.Contains('@') ? userEmail.Split('@')[0] : userEmail;
+        var initials = string.IsNullOrWhiteSpace(localPart)
+            ? "NS"
+            : (localPart.Length >= 2 ? localPart[..2] : localPart).ToUpperInvariant();
+
+        var eventsLabel = role switch
+        {
+            "Administrator" => "All Events",
+            "Organiser" => "My Events",
+            "Trainer" => "My Workshops",
+            _ => "Explore Workshops"
+        };
+
+        var successMessage = TempData["Success"] as string;
+        var errorMessage = TempData["Error"] as string;
+    }
+
+    @if (!isSignedIn)
+    {
+        <main class="ns-auth-main">
+            @RenderBody()
+        </main>
+    }
+    else
+    {
+        <div class="ns-shell">
+            <div class="ns-sidebar-backdrop" id="nsSidebarBackdrop"></div>
+
+            <!-- Left Sidebar -->
+            <aside class="ns-sidebar" id="nsSidebar" aria-label="Primary navigation">
+                <div class="ns-sidebar-brand">
+                    <a asp-controller="Home" asp-action="Index" class="ns-brand-link" aria-label="NexScholar Home">
+                        <span class="ns-brand-logo-wrap">
+                            <img src="~/images/nexscholar-logo.png"
+                                 alt="NexScholar"
+                                 class="ns-brand-logo"
+                                 data-fallback-id="nsSidebarLogoFallback" />
+                        </span>
+                        <span class="ns-brand-fallback" id="nsSidebarLogoFallback" hidden>
+                            <span class="ns-brand-monogram">N</span>
+                        </span>
+                        <span class="ns-brand-wordmark">NEXSCHOLAR</span>
+                    </a>
+                    <button type="button"
+                            class="ns-icon-btn ns-sidebar-close"
+                            id="nsSidebarClose"
+                            aria-label="Close navigation menu">
+                        <i class="bi bi-x-lg"></i>
+                    </button>
+                </div>
+
+                <div class="ns-sidebar-scroll">
+                    <nav class="ns-nav-group" aria-label="Workspace">
+                        <div class="ns-nav-label">@role Portal</div>
+
+                        <a class="ns-nav-link @(currentController == "Home" && currentAction == "Index" ? "active" : "")"
+                           asp-controller="Home" asp-action="Index">
+                            <i class="bi bi-grid-1x2"></i>
+                            <span>Dashboard</span>
+                        </a>
+
+                        <a class="ns-nav-link @(currentController == "Events" && currentAction != "Create" ? "active" : "")"
+                           asp-controller="Events" asp-action="Index">
+                            <i class="bi bi-calendar-event"></i>
+                            <span>@eventsLabel</span>
+                        </a>
+
+                        @if (role == "Administrator" || role == "Organiser")
+                        {
+                            <a class="ns-nav-link @(currentController == "Events" && currentAction == "Create" ? "active" : "")"
+                               asp-controller="Events" asp-action="Create">
+                                <i class="bi bi-plus-circle"></i>
+                                <span>New Event</span>
+                            </a>
+                        }
+
+                        @if (role == "Administrator")
+                        {
+                            <a class="ns-nav-link @(currentController == "Users" ? "active" : "")"
+                               asp-controller="Users" asp-action="Index">
+                                <i class="bi bi-people"></i>
+                                <span>User Management</span>
+                            </a>
+                        }
+                    </nav>
+
+                    <div class="ns-nav-group" aria-label="Upcoming modules">
+                        <div class="ns-nav-label">Coming Soon</div>
+
+                        @if (role == "Administrator")
+                        {
+                            <span class="ns-nav-link is-soon"><i class="bi bi-layers"></i><span>All Registrations</span></span>
+                            <span class="ns-nav-link is-soon"><i class="bi bi-credit-card"></i><span>Payments &amp; Refunds</span></span>
+                            <span class="ns-nav-link is-soon"><i class="bi bi-activity"></i><span>System Audit Log</span></span>
+                            <span class="ns-nav-link is-soon"><i class="bi bi-shield-check"></i><span>Verify Certificate</span></span>
+                        }
+                        else if (role == "Organiser")
+                        {
+                            <span class="ns-nav-link is-soon"><i class="bi bi-people"></i><span>Registrations</span></span>
+                            <span class="ns-nav-link is-soon"><i class="bi bi-clock"></i><span>FIFO Waiting List</span></span>
+                            <span class="ns-nav-link is-soon"><i class="bi bi-credit-card"></i><span>Payments &amp; Refunds</span></span>
+                            <span class="ns-nav-link is-soon"><i class="bi bi-qr-code-scan"></i><span>QR Attendance</span></span>
+                            <span class="ns-nav-link is-soon"><i class="bi bi-shield-check"></i><span>Verify Certificate</span></span>
+                        }
+                        else if (role == "Trainer")
+                        {
+                            <span class="ns-nav-link is-soon"><i class="bi bi-upload"></i><span>Learning Materials</span></span>
+                            <span class="ns-nav-link is-soon"><i class="bi bi-bar-chart"></i><span>Anonymised Feedback</span></span>
+                            <span class="ns-nav-link is-soon"><i class="bi bi-shield-check"></i><span>Verify Certificate</span></span>
+                        }
+                        else
+                        {
+                            <span class="ns-nav-link is-soon"><i class="bi bi-calendar-check"></i><span>My Bookings</span></span>
+                            <span class="ns-nav-link is-soon"><i class="bi bi-clock"></i><span>Waiting List</span></span>
+                            <span class="ns-nav-link is-soon"><i class="bi bi-credit-card"></i><span>Payment History</span></span>
+                            <span class="ns-nav-link is-soon"><i class="bi bi-arrow-counterclockwise"></i><span>Refunds</span></span>
+                            <span class="ns-nav-link is-soon"><i class="bi bi-file-earmark-text"></i><span>Learning Materials</span></span>
+                            <span class="ns-nav-link is-soon"><i class="bi bi-qr-code"></i><span>Attendance &amp; QR</span></span>
+                            <span class="ns-nav-link is-soon"><i class="bi bi-chat-square-text"></i><span>Feedback</span></span>
+                            <span class="ns-nav-link is-soon"><i class="bi bi-award"></i><span>My Certificates</span></span>
+                            <span class="ns-nav-link is-soon"><i class="bi bi-shield-check"></i><span>Verify Certificate</span></span>
+                        }
+                    </div>
+                </div>
+
+                <div class="ns-sidebar-footer">
+                    <div class="ns-user-mini">
+                        <span class="ns-avatar">@initials</span>
+                        <div class="text-truncate">
+                            <div class="ns-user-name text-truncate">@userEmail</div>
+                            <div class="ns-user-role">@role</div>
+                        </div>
+                    </div>
+                    <form asp-controller="Account" asp-action="Logout" method="post">
+                        <button type="submit" class="ns-icon-btn" title="Sign out" aria-label="Sign out">
+                            <i class="bi bi-box-arrow-right"></i>
+                        </button>
+                    </form>
+                </div>
+            </aside>
+
+            <!-- Main Column -->
+            <div class="ns-main">
+                <header class="ns-topbar">
+                    <div class="ns-topbar-left">
+                        <button type="button"
+                                class="ns-icon-btn ns-mobile-toggle"
+                                id="nsSidebarToggle"
+                                aria-label="Open navigation menu"
+                                aria-controls="nsSidebar"
+                                aria-expanded="false">
+                            <i class="bi bi-list fs-5"></i>
+                        </button>
+                        <div class="ns-topbar-crumb">
+                            <span class="ns-topbar-root">NexScholar</span>
+                            <span class="ns-topbar-sep">/</span>
+                            <span class="ns-topbar-title">@(ViewData["Title"] ?? "Dashboard")</span>
+                        </div>
+                    </div>
+
+                    <div class="ns-topbar-right">
+                        <span class="ns-role-tag">
+                            <span class="ns-role-dot" aria-hidden="true"></span>
+                            @role
+                        </span>
+
+                        <div class="ns-dropdown" data-ns-dropdown>
+                            <button type="button"
+                                    class="ns-dropdown-trigger"
+                                    aria-expanded="false"
+                                    aria-haspopup="menu">
+                                <span class="ns-avatar ns-avatar--sm">@initials</span>
+                                <i class="bi bi-chevron-down ns-dropdown-caret"></i>
+                            </button>
+                            <div class="ns-dropdown-menu" role="menu">
+                                <div class="ns-dropdown-header">
+                                    <div class="ns-user-name text-truncate">@userEmail</div>
+                                    <div class="ns-user-role">@role</div>
+                                </div>
+                                <a class="ns-dropdown-item" asp-controller="Home" asp-action="Index" role="menuitem">
+                                    <i class="bi bi-grid-1x2"></i> Dashboard
+                                </a>
+                                <a class="ns-dropdown-item" asp-controller="Events" asp-action="Index" role="menuitem">
+                                    <i class="bi bi-calendar-event"></i> @eventsLabel
+                                </a>
+                                @if (role == "Administrator")
+                                {
+                                    <a class="ns-dropdown-item" asp-controller="Users" asp-action="Index" role="menuitem">
+                                        <i class="bi bi-people"></i> User Management
+                                    </a>
+                                }
+                                <div class="ns-dropdown-divider"></div>
+                                <form asp-controller="Account" asp-action="Logout" method="post">
+                                    <button type="submit" class="ns-dropdown-item is-danger" role="menuitem">
+                                        <i class="bi bi-box-arrow-right"></i> Sign out
+                                    </button>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                </header>
+
+                <main class="ns-content">
+                    <div class="ns-content-inner">
+                        @if (!string.IsNullOrWhiteSpace(successMessage))
+                        {
+                            <div class="alert alert-success alert-dismissible fade show mb-4" role="alert">
+                                <i class="bi bi-check-circle me-2"></i>@successMessage
+                                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                            </div>
+                        }
+                        @if (!string.IsNullOrWhiteSpace(errorMessage))
+                        {
+                            <div class="alert alert-danger alert-dismissible fade show mb-4" role="alert">
+                                <i class="bi bi-exclamation-circle me-2"></i>@errorMessage
+                                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                            </div>
+                        }
+
+                        @RenderBody()
+                    </div>
+                </main>
+            </div>
+        </div>
+    }
+
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="~/js/site.js" asp-append-version="true"></script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

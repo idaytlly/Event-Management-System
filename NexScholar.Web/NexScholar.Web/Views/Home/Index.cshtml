@@ -1,0 +1,538 @@
+﻿@model NexScholar.Web.Models.DashboardViewModel
+@{
+    ViewData["Title"] = Model.Role == "Administrator" ? "Admin Dashboard" : "Dashboard";
+    var isAdmin = Model.Role == "Administrator";
+    var isOrganiser = Model.Role == "Organiser";
+    var isTrainer = Model.Role == "Trainer";
+    var canManage = isAdmin || isOrganiser;
+}
+
+<!-- Header -->
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+    <div>
+        <h2 class="h4 fw-bold mb-1">
+            @(isAdmin ? "Admin Dashboard"
+              : isOrganiser ? "Organiser Dashboard"
+              : isTrainer ? "Trainer Dashboard"
+              : "Participant Dashboard")
+        </h2>
+        <p class="text-muted small mb-0">
+            Welcome back, <strong>@Model.DisplayName</strong> · Updated @Model.GeneratedAtMYT.ToString("dd MMM yyyy, h:mm tt") MYT
+        </p>
+    </div>
+
+    <div class="d-flex flex-wrap gap-2">
+        @if (canManage)
+        {
+            <a asp-controller="Events" asp-action="Create" class="btn btn-primary btn-sm">
+                <i class="bi bi-plus-lg me-1"></i> New Event
+            </a>
+            <a asp-controller="Events" asp-action="Index" class="btn btn-outline-primary btn-sm">
+                <i class="bi bi-calendar-event me-1"></i> @(isAdmin ? "All Events" : "My Events")
+            </a>
+        }
+        @if (isAdmin)
+        {
+            <a asp-controller="Users" asp-action="Index" class="btn btn-light border btn-sm">
+                <i class="bi bi-people me-1"></i> Manage Users
+            </a>
+        }
+        @if (!canManage)
+        {
+            <a asp-controller="Events" asp-action="Index" class="btn btn-primary btn-sm">
+                <i class="bi bi-calendar-event me-1"></i> @(isTrainer ? "My Workshops" : "Explore Workshops")
+            </a>
+        }
+    </div>
+</div>
+
+@if (Model.AutoClosedCount > 0)
+{
+    <div class="alert alert-info border-0 shadow-sm small mb-4">
+        <i class="bi bi-lightning-charge me-2"></i>
+        <strong>Automation:</strong> @Model.AutoClosedCount expired @(Model.AutoClosedCount == 1 ? "event was" : "events were") automatically transitioned to <strong>Registration Closed</strong> and logged in the status timeline.
+    </div>
+}
+
+<!-- Attention Strip (Admin & Organiser) -->
+@if (canManage && Model.AttentionItems.Count > 0)
+{
+    <div class="d-flex flex-column gap-2 mb-4">
+        @foreach (var item in Model.AttentionItems)
+        {
+            <div class="alert @item.AlertClass d-flex flex-wrap justify-content-between align-items-center gap-2 py-2 px-3 mb-0 small border-0 shadow-sm">
+                <span><i class="bi bi-info-circle me-2"></i>@item.Message</span>
+                <a href="@item.Url" class="fw-semibold text-decoration-none">@item.LinkText <i class="bi bi-arrow-right ms-1"></i></a>
+            </div>
+        }
+    </div>
+}
+
+@if (isAdmin)
+{
+    <!-- Admin Live KPIs -->
+    <div class="row g-3 mb-4">
+        <div class="col-12 col-sm-6 col-xl-3">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-body p-4">
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <span class="small text-muted fw-semibold">Total Users</span>
+                        <i class="bi bi-people fs-5 text-primary"></i>
+                    </div>
+                    <div class="h3 fw-bold mb-1">@Model.TotalUsers</div>
+                    <div class="small text-muted">
+                        <span class="text-success fw-semibold">@Model.ActiveUsers active</span> · @Model.InactiveUsers inactive
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-12 col-sm-6 col-xl-3">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-body p-4">
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <span class="small text-muted fw-semibold">Total Events</span>
+                        <i class="bi bi-calendar-event fs-5 text-primary"></i>
+                    </div>
+                    <div class="h3 fw-bold mb-1">@Model.TotalEvents</div>
+                    <div class="small text-muted">
+                        <span class="text-success fw-semibold">@Model.PublishedEvents published</span> · @Model.DraftEvents draft
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-12 col-sm-6 col-xl-3">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-body p-4">
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <span class="small text-muted fw-semibold">Closing in 7 Days</span>
+                        <i class="bi bi-hourglass-split fs-5 text-warning"></i>
+                    </div>
+                    <div class="h3 fw-bold mb-1">@Model.ClosingSoonCount</div>
+                    <div class="small text-muted">@Model.UnassignedTrainerCount unassigned trainer</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-12 col-sm-6 col-xl-3">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-body p-4">
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <span class="small text-muted fw-semibold">Active Capacity</span>
+                        <i class="bi bi-person-check fs-5 text-success"></i>
+                    </div>
+                    <div class="h3 fw-bold mb-1">@Model.TotalActiveCapacity</div>
+                    <div class="small text-muted">@Model.PaidEvents paid · @Model.FreeEvents free events</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Cross-Event Integration Slots (Booking, Payments, Attendance) -->
+    <div class="card border-0 shadow-sm mb-4">
+        <div class="card-body p-4">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                <h3 class="h6 fw-bold mb-0">Cross-Event Operations Overview</h3>
+                <span class="badge bg-secondary-subtle text-secondary">Awaiting teammate modules</span>
+            </div>
+            <div class="row g-3 small">
+                <div class="col-12 col-sm-6 col-lg-3">
+                    <div class="border rounded-3 p-3 h-100" style="border-style: dashed !important;">
+                        <div class="text-muted mb-1">Confirmed Bookings</div>
+                        <div class="h5 fw-bold text-muted mb-1">—</div>
+                        <span class="badge bg-light text-secondary border">Booking Module · Ida</span>
+                    </div>
+                </div>
+                <div class="col-12 col-sm-6 col-lg-3">
+                    <div class="border rounded-3 p-3 h-100" style="border-style: dashed !important;">
+                        <div class="text-muted mb-1">FIFO Waiting List</div>
+                        <div class="h5 fw-bold text-muted mb-1">—</div>
+                        <span class="badge bg-light text-secondary border">Queue Module · Ida</span>
+                    </div>
+                </div>
+                <div class="col-12 col-sm-6 col-lg-3">
+                    <div class="border rounded-3 p-3 h-100" style="border-style: dashed !important;">
+                        <div class="text-muted mb-1">Received / Refunded / Net</div>
+                        <div class="h6 fw-bold text-muted mb-1">RM — / RM — / RM —</div>
+                        <span class="badge bg-light text-secondary border">Payments Module · Alia</span>
+                    </div>
+                </div>
+                <div class="col-12 col-sm-6 col-lg-3">
+                    <div class="border rounded-3 p-3 h-100" style="border-style: dashed !important;">
+                        <div class="text-muted mb-1">Attendance &amp; Avg Rating</div>
+                        <div class="h5 fw-bold text-muted mb-1">—</div>
+                        <span class="badge bg-light text-secondary border">Attendance · Iman</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Breakdown Row: Events by Status & Users by Role -->
+    <div class="row g-4 mb-4">
+        <div class="col-12 col-lg-6">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-body p-4">
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <h3 class="h6 fw-bold mb-0">Events by Status</h3>
+                        <a asp-controller="Events" asp-action="Index" class="small text-decoration-none">View all</a>
+                    </div>
+                    <div class="d-flex flex-column gap-3">
+                        @foreach (var item in Model.StatusCounts)
+                        {
+                            var pct = Model.TotalEvents == 0 ? 0 : (int)Math.Round(item.Count * 100.0 / Model.TotalEvents);
+                            <div>
+                                <div class="d-flex justify-content-between align-items-center small mb-1">
+                                    <span class="badge @item.BadgeClass">@item.Label</span>
+                                    <span class="fw-semibold">@item.Count <span class="text-muted fw-normal">(@pct%)</span></span>
+                                </div>
+                                <div class="progress" style="height: 6px;">
+                                    <div class="progress-bar @item.BarClass" role="progressbar" style="width: @pct%" aria-valuenow="@pct" aria-valuemin="0" aria-valuemax="100"></div>
+                                </div>
+                            </div>
+                        }
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-12 col-lg-6">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-body p-4">
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <h3 class="h6 fw-bold mb-0">Users by Role</h3>
+                        <a asp-controller="Users" asp-action="Index" class="small text-decoration-none">Manage users</a>
+                    </div>
+                    <div class="d-flex flex-column gap-3">
+                        @foreach (var item in Model.RoleCounts)
+                        {
+                            var pct = Model.TotalUsers == 0 ? 0 : (int)Math.Round(item.Count * 100.0 / Model.TotalUsers);
+                            <div>
+                                <div class="d-flex justify-content-between align-items-center small mb-1">
+                                    <div class="d-flex align-items-center gap-2">
+                                        <span class="badge @item.BadgeClass">@item.Label</span>
+                                        @if (!string.IsNullOrWhiteSpace(item.SubText))
+                                        {
+                                            <span class="text-muted">@item.SubText</span>
+                                        }
+                                    </div>
+                                    <span class="fw-semibold">@item.Count <span class="text-muted fw-normal">(@pct%)</span></span>
+                                </div>
+                                <div class="progress" style="height: 6px;">
+                                    <div class="progress-bar @item.BarClass" role="progressbar" style="width: @pct%" aria-valuenow="@pct" aria-valuemin="0" aria-valuemax="100"></div>
+                                </div>
+                            </div>
+                        }
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+}
+else if (isOrganiser)
+{
+    <!-- Organiser KPIs -->
+    <div class="row g-3 mb-4">
+        <div class="col-12 col-sm-6 col-xl-3">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-body p-4">
+                    <div class="small text-muted fw-semibold mb-2">My Events</div>
+                    <div class="h3 fw-bold mb-1">@Model.TotalEvents</div>
+                    <div class="small text-muted">@Model.CompletedEvents completed</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-12 col-sm-6 col-xl-3">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-body p-4">
+                    <div class="small text-muted fw-semibold mb-2">Published</div>
+                    <div class="h3 fw-bold mb-1 text-success">@Model.PublishedEvents</div>
+                    <div class="small text-muted">@Model.ClosedEvents closed · @Model.DraftEvents draft</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-12 col-sm-6 col-xl-3">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-body p-4">
+                    <div class="small text-muted fw-semibold mb-2">Closing in 7 Days</div>
+                    <div class="h3 fw-bold mb-1">@Model.ClosingSoonCount</div>
+                    <div class="small text-muted">@Model.UnassignedTrainerCount without trainer</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-12 col-sm-6 col-xl-3">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-body p-4">
+                    <div class="small text-muted fw-semibold mb-2">Active Capacity</div>
+                    <div class="h3 fw-bold mb-1">@Model.TotalActiveCapacity</div>
+                    <div class="small text-muted">@Model.PaidEvents paid · @Model.FreeEvents free</div>
+                </div>
+            </div>
+        </div>
+    </div>
+}
+
+@if (canManage)
+{
+    <!-- Active Events Table + Status Timeline (Admin & Organiser) -->
+    <div class="row g-4">
+        <div class="col-12 col-xl-7">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-body p-4">
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <h3 class="h6 fw-bold mb-0">Active &amp; Upcoming Deadlines</h3>
+                        <a asp-controller="Events" asp-action="Index" class="small text-decoration-none">All events</a>
+                    </div>
+
+                    @if (Model.UpcomingEvents.Count == 0)
+                    {
+                        <div class="text-muted small fst-italic py-3">
+                            No published or active events yet. Create an event to get started.
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="table-responsive">
+                            <table class="table table-hover align-middle small mb-0">
+                                <thead class="text-muted">
+                                    <tr>
+                                        <th>Event</th>
+                                        <th>Format</th>
+                                        <th>Fee</th>
+                                        <th>Deadline</th>
+                                        <th>Status</th>
+                                        <th class="text-end">Action</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @foreach (var ev in Model.UpcomingEvents)
+                                    {
+                                        <tr>
+                                            <td>
+                                                <div class="fw-semibold">@ev.Title</div>
+                                                <div class="text-muted">Trainer: @(ev.Trainer?.FullName ?? "Unassigned")</div>
+                                            </td>
+                                            <td><span class="badge bg-secondary-subtle text-secondary">@ev.DeliverySummary</span></td>
+                                            <td>@(ev.FeeSen == 0 ? "Free" : $"{ev.Currency} {ev.FeeRM:N2}")</td>
+                                            <td class="text-nowrap">@ev.RegistrationDeadline.ToString("dd MMM, h:mm tt")</td>
+                                            <td><span class="badge @EventStatuses.BadgeClass(ev.Status)">@EventStatuses.DisplayName(ev.Status)</span></td>
+                                            <td class="text-end">
+                                                <a asp-controller="Events" asp-action="Details" asp-route-id="@ev.EventID" class="btn btn-light border btn-sm">Open</a>
+                                            </td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+
+        <div class="col-12 col-xl-5">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-body p-4">
+                    <h3 class="h6 fw-bold mb-3">Recent Status Activity</h3>
+
+                    @if (Model.RecentHistories.Count == 0)
+                    {
+                        <div class="text-muted small fst-italic py-3">No status changes recorded yet.</div>
+                    }
+                    else
+                    {
+                        <div class="d-flex flex-column gap-3">
+                            @foreach (var h in Model.RecentHistories)
+                            {
+                                var actor = h.ChangedByID == null
+                                    ? "System (Automated)"
+                                    : (h.ChangedBy?.FullName ?? "Staff");
+
+                                <div class="border-bottom pb-2">
+                                    <div class="d-flex flex-wrap justify-content-between align-items-center gap-1 mb-1">
+                                        <a asp-controller="Events" asp-action="Details" asp-route-id="@h.EventID" class="fw-semibold small text-decoration-none">
+                                            @(h.Event?.Title ?? $"Event #{h.EventID}")
+                                        </a>
+                                        <span class="text-muted" style="font-size: 0.75rem;">@EventTime.FormatMYT(h.ChangedAt)</span>
+                                    </div>
+                                    <div class="d-flex flex-wrap align-items-center gap-1 mb-1">
+                                        @if (!string.IsNullOrWhiteSpace(h.FromStatus))
+                                        {
+                                            <span class="badge bg-secondary-subtle text-secondary">@EventStatuses.DisplayName(h.FromStatus)</span>
+                                            <i class="bi bi-arrow-right small text-muted"></i>
+                                        }
+                                        <span class="badge @EventStatuses.BadgeClass(h.ToStatus)">@EventStatuses.DisplayName(h.ToStatus)</span>
+                                    </div>
+                                    <div class="small text-muted">
+                                        By <strong>@actor</strong>@if (!string.IsNullOrWhiteSpace(h.Remarks)) {
+                                        <span> — @h.Remarks</span>
+                                    }
+                                </div>
+                            </div>
+                        }
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+</div>
+}
+else if (isTrainer)
+{
+    <!-- Trainer KPIs & Assigned Sessions -->
+    <div class="row g-3 mb-4">
+        <div class="col-12 col-sm-4">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-body p-4">
+                    <div class="small text-muted fw-semibold mb-2">Assigned Workshops</div>
+                    <div class="h3 fw-bold mb-0">@Model.TotalEvents</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-12 col-sm-4">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-body p-4">
+                    <div class="small text-muted fw-semibold mb-2">Upcoming Sessions</div>
+                    <div class="h3 fw-bold mb-0 text-primary">@Model.UpcomingSessions.Count</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-12 col-sm-4">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-body p-4">
+                    <div class="small text-muted fw-semibold mb-2">Completed</div>
+                    <div class="h3 fw-bold mb-0 text-success">@Model.CompletedEvents</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card border-0 shadow-sm">
+        <div class="card-body p-4">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h3 class="h6 fw-bold mb-0">Upcoming Teaching Sessions</h3>
+                <a asp-controller="Events" asp-action="Index" class="small text-decoration-none">My workshops</a>
+            </div>
+            @if (Model.UpcomingSessions.Count == 0)
+            {
+                <div class="text-muted small fst-italic py-3">No upcoming sessions assigned to you right now.</div>
+            }
+            else
+            {
+                <div class="d-flex flex-column gap-3">
+                    @foreach (var s in Model.UpcomingSessions)
+                    {
+                        var isOnline = s.DeliveryMode == DeliveryModes.Online;
+                        <div class="border rounded-3 p-3 d-flex flex-wrap justify-content-between align-items-center gap-2">
+                            <div>
+                                <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
+                                    <span class="fw-semibold small">@(s.Event?.Title ?? "Workshop")</span>
+                                    <span class="badge @(isOnline ? "bg-info-subtle text-info-emphasis" : "bg-secondary-subtle text-secondary")">@s.DeliveryMode</span>
+                                </div>
+                                <div class="small text-muted">
+                                    @if (!string.IsNullOrWhiteSpace(s.SessionTitle))
+                                    {
+                                        <span>@s.SessionTitle · </span>
+                                    }
+                                    @s.StartsAt.ToString("dd MMM yyyy, h:mm tt") – @s.EndsAt.ToString("h:mm tt")
+                                </div>
+                                <div class="small mt-1">
+                                    @if (isOnline && !string.IsNullOrWhiteSpace(s.MeetingLink))
+                                    {
+                                        <a href="@s.MeetingLink" target="_blank" rel="noopener noreferrer" class="text-decoration-none">
+                                            <i class="bi bi-camera-video me-1"></i>Join Online Meeting
+                                        </a>
+                                    }
+                                    else
+                                    {
+                                        <i class="bi bi-geo-alt me-1 text-muted"></i>
+                                        @(s.Venue ?? "Venue TBA")
+                                    }
+                                </div>
+                            </div>
+                            <a asp-controller="Events" asp-action="Details" asp-route-id="@s.EventID" class="btn btn-outline-primary btn-sm">
+                                Details
+                            </a>
+                        </div>
+                    }
+                </div>
+            }
+            <div class="border-top mt-4 pt-3 small text-muted">
+                <i class="bi bi-clock-history me-1"></i> Learning Materials upload and Anonymised Feedback summaries will appear here once the Attendance &amp; Certificates module is integrated.
+            </div>
+        </div>
+    </div>
+}
+else
+{
+    <!-- Participant KPIs & Open Workshops -->
+    <div class="row g-3 mb-4">
+        <div class="col-12 col-sm-4">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-body p-4">
+                    <div class="small text-muted fw-semibold mb-2">Open Workshops</div>
+                    <div class="h3 fw-bold mb-0">@Model.TotalEvents</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-12 col-sm-4">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-body p-4">
+                    <div class="small text-muted fw-semibold mb-2">Free Workshops</div>
+                    <div class="h3 fw-bold mb-0 text-success">@Model.FreeEvents</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-12 col-sm-4">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-body p-4">
+                    <div class="small text-muted fw-semibold mb-2">Paid Workshops</div>
+                    <div class="h3 fw-bold mb-0 text-primary">@Model.PaidEvents</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card border-0 shadow-sm">
+        <div class="card-body p-4">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h3 class="h6 fw-bold mb-0">Open for Registration</h3>
+                <a asp-controller="Events" asp-action="Index" class="small text-decoration-none">Browse all</a>
+            </div>
+            @if (Model.UpcomingEvents.Count == 0)
+            {
+                <div class="text-muted small fst-italic py-3">No workshops are open right now. Check back soon.</div>
+            }
+            else
+            {
+                <div class="row g-3">
+                    @foreach (var ev in Model.UpcomingEvents)
+                    {
+                        var first = ev.Sessions.OrderBy(s => s.StartsAt).FirstOrDefault();
+                        <div class="col-12 col-md-6 col-xl-4">
+                            <div class="border rounded-3 p-3 h-100 d-flex flex-column">
+                                <div class="d-flex justify-content-between align-items-center mb-2">
+                                    <span class="badge bg-secondary-subtle text-secondary">@ev.DeliverySummary</span>
+                                    <span class="fw-bold small" style="color: var(--ns-primary);">
+                                        @(ev.FeeSen == 0 ? "Free" : $"{ev.Currency} {ev.FeeRM:N2}")
+                                    </span>
+                                </div>
+                                <h4 class="h6 fw-bold mb-1">@ev.Title</h4>
+                                <div class="small text-muted mb-3">
+                                    <div><i class="bi bi-calendar3 me-1"></i>@(first == null ? "Schedule TBA" : first.StartsAt.ToString("dd MMM yyyy, h:mm tt"))</div>
+                                    <div><i class="bi bi-hourglass-bottom me-1"></i>Closes @ev.RegistrationDeadline.ToString("dd MMM, h:mm tt")</div>
+                                </div>
+                                <a asp-controller="Events" asp-action="Details" asp-route-id="@ev.EventID" class="btn btn-outline-primary btn-sm mt-auto">
+                                    View Workshop
+                                </a>
+                            </div>
+                        </div>
+                    }
+                </div>
+            }
+            <div class="border-top mt-4 pt-3 small text-muted">
+                <i class="bi bi-clock-history me-1"></i> Your bookings, waiting-list position, payments, refunds, QR attendance pass, and certificates will appear here once teammates integrate their modules.
+            </div>
+        </div>
+    </div>
+}

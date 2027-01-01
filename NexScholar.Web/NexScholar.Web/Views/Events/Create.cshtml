@@ -1,0 +1,269 @@
+﻿@model NexScholar.Web.Models.EventFormViewModel
+@{
+    ViewData["Title"] = "Create Event";
+}
+
+<div class="row justify-content-center">
+    <div class="col-12 col-xl-9">
+        <div class="d-flex align-items-center gap-2 mb-3">
+            <a asp-action="Index" class="btn btn-light border btn-sm">
+                <i class="bi bi-arrow-left me-1"></i> Back
+            </a>
+            <h2 class="h4 fw-bold mb-0">Create Event</h2>
+        </div>
+
+        <form asp-action="Create" method="post" id="eventForm">
+            @if (!ViewData.ModelState.IsValid)
+            {
+                <div asp-validation-summary="All" class="alert alert-danger small mb-3"></div>
+            }
+
+            <div class="card border-0 shadow-sm mb-4">
+                <div class="card-body p-4">
+                    <h3 class="h6 fw-bold mb-3">Event Details</h3>
+
+                    <div class="mb-3">
+                        <label asp-for="Title" class="form-label fw-semibold small"></label>
+                        <input asp-for="Title" class="form-control" placeholder="e.g., AI Research Writing Workshop" />
+                        <span asp-validation-for="Title" class="text-danger small"></span>
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="Description" class="form-label fw-semibold small"></label>
+                        <textarea asp-for="Description" class="form-control" rows="3" placeholder="Brief summary of the workshop..."></textarea>
+                        <span asp-validation-for="Description" class="text-danger small"></span>
+                    </div>
+
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-4">
+                            <label asp-for="FeeRM" class="form-label fw-semibold small"></label>
+                            <input asp-for="FeeRM" type="number" step="0.01" min="0" class="form-control" />
+                            <div class="form-text">Set to 0.00 for free workshops.</div>
+                        </div>
+                        <div class="col-md-4">
+                            <label asp-for="Capacity" class="form-label fw-semibold small"></label>
+                            <input asp-for="Capacity" type="number" min="1" class="form-control" />
+                        </div>
+                        <div class="col-md-4">
+                            <label asp-for="RegistrationDeadline" class="form-label fw-semibold small"></label>
+                            <input asp-for="RegistrationDeadline" type="datetime-local" class="form-control"
+                                   value="@Model.RegistrationDeadline.ToString("yyyy-MM-ddTHH:mm")" />
+                            <div class="form-text">Must be before the first session.</div>
+                        </div>
+                    </div>
+
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label asp-for="TrainerID" class="form-label fw-semibold small"></label>
+                            <select asp-for="TrainerID" asp-items="ViewBag.Trainers" class="form-select">
+                                <option value="">-- Unassigned --</option>
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label asp-for="InitialStatus" class="form-label fw-semibold small"></label>
+                            <select asp-for="InitialStatus" class="form-select">
+                                <option value="@EventStatuses.Draft">Save as Draft</option>
+                                <option value="@EventStatuses.Published">Publish Immediately</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Dynamic Multi-Day / Multi-Venue / Hybrid Sessions -->
+            <div class="card border-0 shadow-sm mb-4">
+                <div class="card-body p-4">
+                    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                        <div>
+                            <h3 class="h6 fw-bold mb-0">Schedule &amp; Sessions</h3>
+                            <div class="text-muted small">Add multiple rows for multi-day events, different venues, time slots, or hybrid workshops.</div>
+                        </div>
+                        <button type="button" class="btn btn-outline-primary btn-sm" id="addSessionBtn">
+                            <i class="bi bi-plus-lg me-1"></i> Add Session / Slot
+                        </button>
+                    </div>
+
+                    <div id="sessionsContainer" class="d-flex flex-column gap-3">
+                        @for (var i = 0; i < Model.Sessions.Count; i++)
+                        {
+                            var s = Model.Sessions[i];
+                            var isOnline = s.DeliveryMode == DeliveryModes.Online;
+                            <div class="border rounded-3 p-3 bg-light ns-session-row">
+                                <input type="hidden" name="Sessions[@i].SessionID" value="@s.SessionID" />
+                                <div class="d-flex justify-content-between align-items-center mb-2">
+                                    <span class="fw-semibold small ns-session-heading">Session @(i + 1)</span>
+                                    <button type="button" class="btn btn-link text-danger btn-sm p-0 text-decoration-none ns-remove-session">
+                                        <i class="bi bi-trash me-1"></i>Remove
+                                    </button>
+                                </div>
+                                <div class="row g-2">
+                                    <div class="col-md-6">
+                                        <label class="form-label small">Session / Slot Label</label>
+                                        <input type="text" name="Sessions[@i].SessionTitle" value="@s.SessionTitle"
+                                               class="form-control form-control-sm" placeholder="e.g., Day 1 – Morning Lab" />
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label class="form-label small">Delivery Mode</label>
+                                        <select name="Sessions[@i].DeliveryMode" class="form-select form-select-sm ns-mode-select">
+                                            <option value="@DeliveryModes.Physical" selected="@(!isOnline)">Physical</option>
+                                            <option value="@DeliveryModes.Online" selected="@(isOnline)">Online</option>
+                                        </select>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label class="form-label small">Starts At</label>
+                                        <input type="datetime-local" name="Sessions[@i].StartsAt"
+                                               value="@s.StartsAt.ToString("yyyy-MM-ddTHH:mm")"
+                                               class="form-control form-control-sm" required />
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label class="form-label small">Ends At</label>
+                                        <input type="datetime-local" name="Sessions[@i].EndsAt"
+                                               value="@s.EndsAt.ToString("yyyy-MM-ddTHH:mm")"
+                                               class="form-control form-control-sm" required />
+                                    </div>
+                                    <div class="col-12 ns-mode-physical" hidden="@isOnline">
+                                        <label class="form-label small">Venue</label>
+                                        <input type="text" name="Sessions[@i].Venue" value="@s.Venue"
+                                               class="form-control form-control-sm"
+                                               placeholder="e.g., Bilik Seminar 1, N28a, UTM Skudai"
+                                               disabled="@isOnline" />
+                                    </div>
+                                    <div class="col-12 ns-mode-online" hidden="@(!isOnline)">
+                                        <label class="form-label small">Meeting Link</label>
+                                        <input type="url" name="Sessions[@i].MeetingLink" value="@s.MeetingLink"
+                                               class="form-control form-control-sm"
+                                               placeholder="https://zoom.us/j/..."
+                                               disabled="@(!isOnline)" />
+                                    </div>
+                                </div>
+                            </div>
+                        }
+                    </div>
+                </div>
+            </div>
+
+            <div class="d-flex justify-content-end gap-2">
+                <a asp-action="Index" class="btn btn-light border">Cancel</a>
+                <button type="submit" class="btn btn-primary px-4">Create Event</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<template id="sessionRowTemplate">
+    <div class="border rounded-3 p-3 bg-light ns-session-row">
+        <input type="hidden" name="Sessions[__INDEX__].SessionID" value="0" />
+        <div class="d-flex justify-content-between align-items-center mb-2">
+            <span class="fw-semibold small ns-session-heading">Session</span>
+            <button type="button" class="btn btn-link text-danger btn-sm p-0 text-decoration-none ns-remove-session">
+                <i class="bi bi-trash me-1"></i>Remove
+            </button>
+        </div>
+        <div class="row g-2">
+            <div class="col-md-6">
+                <label class="form-label small">Session / Slot Label</label>
+                <input type="text" name="Sessions[__INDEX__].SessionTitle"
+                       class="form-control form-control-sm" placeholder="e.g., Day 2 – Afternoon Session" />
+            </div>
+            <div class="col-md-6">
+                <label class="form-label small">Delivery Mode</label>
+                <select name="Sessions[__INDEX__].DeliveryMode" class="form-select form-select-sm ns-mode-select">
+                    <option value="Physical" selected>Physical</option>
+                    <option value="Online">Online</option>
+                </select>
+            </div>
+            <div class="col-md-6">
+                <label class="form-label small">Starts At</label>
+                <input type="datetime-local" name="Sessions[__INDEX__].StartsAt"
+                       class="form-control form-control-sm" required />
+            </div>
+            <div class="col-md-6">
+                <label class="form-label small">Ends At</label>
+                <input type="datetime-local" name="Sessions[__INDEX__].EndsAt"
+                       class="form-control form-control-sm" required />
+            </div>
+            <div class="col-12 ns-mode-physical">
+                <label class="form-label small">Venue</label>
+                <input type="text" name="Sessions[__INDEX__].Venue"
+                       class="form-control form-control-sm" placeholder="e.g., Computer Lab B, N28a, UTM Skudai" />
+            </div>
+            <div class="col-12 ns-mode-online" hidden>
+                <label class="form-label small">Meeting Link</label>
+                <input type="url" name="Sessions[__INDEX__].MeetingLink"
+                       class="form-control form-control-sm" placeholder="https://zoom.us/j/..." disabled />
+            </div>
+        </div>
+    </div>
+</template>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script>
+        (function () {
+            const container = document.getElementById('sessionsContainer');
+            const addBtn = document.getElementById('addSessionBtn');
+            const template = document.getElementById('sessionRowTemplate');
+            const form = document.getElementById('eventForm');
+
+            function syncRowMode(row) {
+                const modeSelect = row.querySelector('.ns-mode-select');
+                const isOnline = modeSelect && modeSelect.value === 'Online';
+                const physWrap = row.querySelector('.ns-mode-physical');
+                const onlineWrap = row.querySelector('.ns-mode-online');
+                const physInput = physWrap?.querySelector('input');
+                const onlineInput = onlineWrap?.querySelector('input');
+
+                if (physWrap) physWrap.hidden = isOnline;
+                if (onlineWrap) onlineWrap.hidden = !isOnline;
+                if (physInput) physInput.disabled = isOnline;
+                if (onlineInput) onlineInput.disabled = !isOnline;
+            }
+
+            function reindexRows() {
+                const rows = container.querySelectorAll('.ns-session-row');
+                rows.forEach((row, idx) => {
+                    const heading = row.querySelector('.ns-session-heading');
+                    if (heading) heading.textContent = `Session ${idx + 1}`;
+
+                    row.querySelectorAll('input, select').forEach(el => {
+                        if (el.name) {
+                            el.name = el.name.replace(/Sessions\[\d+\]/, `Sessions[${idx}]`);
+                        }
+                    });
+                });
+            }
+
+            container.addEventListener('change', (e) => {
+                if (e.target.classList.contains('ns-mode-select')) {
+                    syncRowMode(e.target.closest('.ns-session-row'));
+                }
+            });
+
+            container.addEventListener('click', (e) => {
+                const btn = e.target.closest('.ns-remove-session');
+                if (!btn) return;
+                const rows = container.querySelectorAll('.ns-session-row');
+                if (rows.length <= 1) {
+                    alert('An event must have at least one session.');
+                    return;
+                }
+                btn.closest('.ns-session-row').remove();
+                reindexRows();
+            });
+
+            addBtn.addEventListener('click', () => {
+                const idx = container.querySelectorAll('.ns-session-row').length;
+                const html = template.innerHTML.replaceAll('__INDEX__', String(idx));
+                const wrap = document.createElement('div');
+                wrap.innerHTML = html.trim();
+                const row = wrap.firstElementChild;
+                container.appendChild(row);
+                syncRowMode(row);
+                reindexRows();
+            });
+
+            form.addEventListener('submit', reindexRows);
+            container.querySelectorAll('.ns-session-row').forEach(syncRowMode);
+        })();
+    </script>
+}

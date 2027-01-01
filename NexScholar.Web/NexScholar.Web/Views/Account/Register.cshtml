@@ -1,0 +1,73 @@
+﻿@model NexScholar.Web.Models.RegisterViewModel
+@{
+    ViewData["Title"] = "Sign Up";
+}
+
+<div class="row justify-content-center">
+    <div class="col-12 col-sm-10 col-md-7 col-lg-4">
+        <div class="text-center mb-4">
+            <div class="d-inline-flex align-items-center justify-content-center mb-2">
+                <span class="ns-brand-logo-wrap">
+                    <img src="~/images/nexscholar-logo.png"
+                         alt="NexScholar"
+                         style="height: 56px; width: auto; object-fit: contain; mix-blend-mode: multiply;"
+                         data-fallback-id="nsRegisterLogoFallback" />
+                </span>
+                <span class="ns-brand-fallback" id="nsRegisterLogoFallback" hidden>
+                    <span class="ns-brand-monogram" style="width: 44px; height: 44px; font-size: 1.25rem;">N</span>
+                </span>
+            </div>
+            <div class="fw-bold fs-2" style="color: var(--ns-primary);">NEXSCHOLAR</div>
+            <div class="text-muted small text-uppercase" style="letter-spacing: 0.06em;">
+                Connecting Minds, Advancing Innovations
+            </div>
+        </div>
+
+        <div class="card shadow-sm border-0">
+            <div class="card-body p-4">
+                <h2 class="h5 fw-bold mb-1">Sign Up</h2>
+                <p class="text-muted small mb-4">Create a new NexScholar Participant account.</p>
+
+                <form asp-action="Register" method="post">
+                    <div asp-validation-summary="ModelOnly" class="text-danger small mb-3"></div>
+
+                    <div class="mb-3">
+                        <label asp-for="FullName" class="form-label fw-semibold small"></label>
+                        <input asp-for="FullName" class="form-control" autocomplete="name" />
+                        <span asp-validation-for="FullName" class="text-danger small"></span>
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="Email" class="form-label fw-semibold small"></label>
+                        <input asp-for="Email" class="form-control" autocomplete="username" placeholder="you@example.com" />
+                        <span asp-validation-for="Email" class="text-danger small"></span>
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="Password" class="form-label fw-semibold small"></label>
+                        <input asp-for="Password" class="form-control" autocomplete="new-password" />
+                        <div class="form-text">At least 6 characters with uppercase, lowercase, number, and symbol.</div>
+                        <span asp-validation-for="Password" class="text-danger small"></span>
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="ConfirmPassword" class="form-label fw-semibold small"></label>
+                        <input asp-for="ConfirmPassword" class="form-control" autocomplete="new-password" />
+                        <span asp-validation-for="ConfirmPassword" class="text-danger small"></span>
+                    </div>
+
+                    <button type="submit" class="btn btn-primary w-100 fw-semibold">Sign Up</button>
+                </form>
+
+                <div class="text-center small text-muted mt-3">
+                    Already have an account?
+                    <a asp-action="Login" class="fw-semibold text-decoration-none">Sign in</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

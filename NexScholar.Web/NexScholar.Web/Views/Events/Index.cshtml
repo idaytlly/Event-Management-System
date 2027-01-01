@@ -1,0 +1,168 @@
+﻿@model IEnumerable<NexScholar.Web.Models.Event>
+@{
+    var isAdmin = User.IsInRole("Administrator");
+    var isOrganiser = User.IsInRole("Organiser");
+    var isTrainer = User.IsInRole("Trainer");
+    var isStaff = isAdmin || isOrganiser || isTrainer;
+    var canManage = isAdmin || isOrganiser;
+
+    ViewData["Title"] = isAdmin ? "All Events"
+                      : isOrganiser ? "My Events"
+                      : isTrainer ? "My Workshops"
+                      : "Explore Workshops";
+
+    var search = ViewBag.Search as string;
+    var selectedStatus = ViewBag.SelectedStatus as string;
+    var allowedStatuses = ViewBag.AllowedStatuses as string[] ?? EventStatuses.All;
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+    <div>
+        <h2 class="h4 fw-bold mb-1">@ViewData["Title"]</h2>
+        <p class="text-muted small mb-0">
+            @(canManage ? "Create multi-day or hybrid workshops, assign trainers, and manage event status." : "Browse available workshops, schedules, and venues.")
+        </p>
+    </div>
+    @if (canManage)
+    {
+        <a asp-action="Create" class="btn btn-primary">
+            <i class="bi bi-plus-lg me-1"></i> Create Event
+        </a>
+    }
+</div>
+
+<!-- Server-side Search & Status Filter -->
+<form method="get" asp-action="Index" class="card border-0 shadow-sm mb-4">
+    <div class="card-body py-3 px-4">
+        <div class="row g-2 align-items-center">
+            <div class="col-md-6">
+                <input type="text" name="search" value="@search" class="form-control"
+                       placeholder="Search by title, description, or venue..." />
+            </div>
+            <div class="col-md-4">
+                <select name="status" class="form-select">
+                    <option value="">All Statuses</option>
+                    @foreach (var s in allowedStatuses)
+                    {
+                        <option value="@s" selected="@(s == selectedStatus)">@EventStatuses.DisplayName(s)</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-2 d-flex gap-2">
+                <button type="submit" class="btn btn-outline-primary flex-fill">Filter</button>
+                @if (!string.IsNullOrWhiteSpace(search) || !string.IsNullOrWhiteSpace(selectedStatus))
+                {
+                    <a asp-action="Index" class="btn btn-light border" title="Clear filters">
+                        <i class="bi bi-x-lg"></i>
+                    </a>
+                }
+            </div>
+        </div>
+    </div>
+</form>
+
+@if (!Model.Any())
+{
+    <div class="card border-0 shadow-sm text-center py-5">
+        <div class="card-body">
+            <i class="bi bi-calendar-x fs-1 text-muted d-block mb-2"></i>
+            <h3 class="h6 fw-bold mb-1">No events found</h3>
+            <p class="text-muted small mb-3">
+                @(!string.IsNullOrWhiteSpace(search) || !string.IsNullOrWhiteSpace(selectedStatus)
+                    ? "Try clearing your search or status filter."
+                    : canManage ? "Get started by creating your first workshop or event." : "Check back later for upcoming workshops.")
+            </p>
+            @if (canManage && string.IsNullOrWhiteSpace(search) && string.IsNullOrWhiteSpace(selectedStatus))
+            {
+                <a asp-action="Create" class="btn btn-outline-primary btn-sm">
+                    <i class="bi bi-plus-lg me-1"></i> Create Event
+                </a>
+            }
+        </div>
+    </div>
+}
+else
+{
+    <div class="row g-3">
+        @foreach (var item in Model)
+        {
+            var orderedSessions = item.Sessions.OrderBy(s => s.StartsAt).ToList();
+            var first = orderedSessions.FirstOrDefault();
+            var last = orderedSessions.LastOrDefault();
+            var dateRange = first == null
+                ? "Schedule TBA"
+                : first.StartsAt.Date == last!.EndsAt.Date
+                    ? $"{first.StartsAt:dd MMM yyyy} · {first.StartsAt:h:mm tt} – {last.EndsAt:h:mm tt}"
+                    : $"{first.StartsAt:dd MMM} – {last.EndsAt:dd MMM yyyy}";
+
+            var firstPhysical = orderedSessions.FirstOrDefault(s => !string.IsNullOrWhiteSpace(s.Venue));
+            var venueLabel = item.DeliverySummary == DeliveryModes.Online
+                ? "Online Session"
+                : orderedSessions.Select(s => s.Venue).Where(v => !string.IsNullOrWhiteSpace(v)).Distinct().Count() > 1
+                    ? "Multiple Venues"
+                    : firstPhysical?.Venue ?? "TBA";
+
+            var canEdit = canManage && item.Status != EventStatuses.Completed && item.Status != EventStatuses.Cancelled;
+
+            <div class="col-12 col-md-6 col-xl-4">
+                <div class="card h-100 border-0 shadow-sm">
+                    <div class="card-body d-flex flex-column p-4">
+                        <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-2">
+                            <div class="d-flex flex-wrap gap-1">
+                                <span class="badge @EventStatuses.BadgeClass(item.Status)">@EventStatuses.DisplayName(item.Status)</span>
+                                <span class="badge bg-secondary-subtle text-secondary">@item.DeliverySummary</span>
+                            </div>
+                            <span class="fw-bold small" style="color: var(--ns-primary);">
+                                @(item.FeeSen == 0 ? "Free" : $"{item.Currency} {item.FeeRM:N2}")
+                            </span>
+                        </div>
+
+                        <h3 class="h6 fw-bold mb-1">@item.Title</h3>
+                        @if (!string.IsNullOrWhiteSpace(item.Description))
+                        {
+                            <p class="text-muted small mb-3 text-truncate">@item.Description</p>
+                        }
+                        else
+                        {
+                            <p class="text-muted small mb-3 fst-italic">No description provided.</p>
+                        }
+
+                        <div class="small text-secondary d-flex flex-column gap-1 mb-3 mt-auto">
+                            <div>
+                                <i class="bi bi-calendar3 me-2"></i>@dateRange
+                                @if (orderedSessions.Count > 1)
+                                {
+                                    <span class="text-muted">(@orderedSessions.Count slots)</span>
+                                }
+                            </div>
+                            <div><i class="bi bi-geo-alt me-2"></i>@venueLabel</div>
+                            <div><i class="bi bi-people me-2"></i>Capacity: @item.Capacity</div>
+                            <div><i class="bi bi-easel me-2"></i>Trainer: @(item.Trainer?.FullName ?? "Unassigned")</div>
+                        </div>
+
+                        <div class="d-flex gap-2 pt-2 border-top">
+                            <a asp-action="Details" asp-route-id="@item.EventID" class="btn btn-outline-primary btn-sm flex-fill">
+                                @(isStaff ? "Details & Timeline" : "View Details")
+                            </a>
+                            @if (canEdit)
+                            {
+                                <a asp-action="Edit" asp-route-id="@item.EventID" class="btn btn-light border btn-sm" title="Edit">
+                                    <i class="bi bi-pencil"></i>
+                                </a>
+                            }
+                            @if (canManage && item.Status == EventStatuses.Draft)
+                            {
+                                <form asp-action="Delete" asp-route-id="@item.EventID" method="post"
+                                      onsubmit="return confirm('Delete this draft event?');">
+                                    <button type="submit" class="btn btn-light border text-danger btn-sm" title="Delete Draft">
+                                        <i class="bi bi-trash"></i>
+                                    </button>
+                                </form>
+                            }
+                        </div>
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+}
