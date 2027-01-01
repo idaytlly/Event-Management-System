@@ -1,0 +1,27 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - NexScholar Pay</title>
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+</head>
+<body class="d-flex flex-column min-vh-100" style="background-color: #f4f6fa;">
+
+    <!-- Main Content (No default Home / Privacy navbar) -->
+    <main role="main" class="flex-grow-1 d-flex align-items-center justify-content-center py-4">
+        @RenderBody()
+    </main>
+
+    <!-- Minimal Secure Footer -->
+    <footer class="text-center py-3 text-muted small">
+        &copy; @DateTime.UtcNow.Year NexScholar Pay &bull; 256-bit SSL Encrypted
+    </footer>
+
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="~/js/site.js" asp-append-version="true"></script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

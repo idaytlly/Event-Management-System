@@ -1,0 +1,185 @@
+﻿@model NexScholar.PaymentGateway.Models.GatewayTransaction
+
+@{
+    ViewData["Title"] = "NexScholar Secure Checkout";
+    var amountRm = (Model.AmountSen / 100.0m).ToString("F2");
+}
+
+<style>
+    body {
+        background-color: #f4f6fa;
+        font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+        color: #0f172a;
+    }
+
+    .ns-card {
+        background: #ffffff;
+        border: 1px solid #e5e7eb;
+        border-radius: 16px;
+        box-shadow: 0 4px 20px rgba(15, 23, 42, 0.04);
+    }
+
+    .ns-brand {
+        color: #1d4ed8;
+        font-weight: 800;
+        letter-spacing: 0.03em;
+    }
+
+    .ns-tagline {
+        font-size: 0.7rem;
+        color: #64748b;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+    }
+
+    .ns-summary-box {
+        background-color: #f8fafc;
+        border: 1px solid #e2e8f0;
+        border-radius: 12px;
+    }
+
+    .btn-ns-primary {
+        background-color: #1d4ed8;
+        border-color: #1d4ed8;
+        color: #ffffff;
+        border-radius: 10px;
+    }
+
+        .btn-ns-primary:hover {
+            background-color: #1e40af;
+            border-color: #1e40af;
+            color: #ffffff;
+        }
+
+    .ns-method-btn {
+        border-color: #e2e8f0;
+        color: #475569;
+        font-weight: 600;
+    }
+
+    .btn-check:checked + .ns-method-btn {
+        background-color: #eef2ff;
+        border-color: #1d4ed8;
+        color: #1d4ed8;
+    }
+</style>
+
+<div class="container mt-5 mb-5" style="max-width: 480px;">
+    <div class="ns-card p-4 p-md-5">
+        <div class="text-center mb-4">
+            <div class="ns-brand fs-4 mb-0">NEXSCHOLAR</div>
+            <div class="ns-tagline mb-2">Connecting Minds, Advancing Innovations</div>
+            <span class="badge rounded-pill px-3 py-1" style="background-color:#eef2ff; color:#1d4ed8; font-weight:600; font-size:0.75rem;">
+                NexScholar Payment Gateway
+            </span>
+        </div>
+
+        <div class="ns-summary-box p-3 mb-4">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+                <span class="small text-muted">Booking Ref</span>
+                <span class="fw-semibold text-dark">@Model.BookingRef</span>
+            </div>
+            <div class="d-flex justify-content-between align-items-center border-top pt-2 mt-2">
+                <span class="small text-muted">Amount</span>
+                <span class="fs-4 fw-bold text-dark">@Model.Currency @amountRm</span>
+            </div>
+        </div>
+
+        <form method="post" action="/checkout/pay" id="paymentForm">
+            <input type="hidden" name="bookingRef" value="@Model.BookingRef" />
+            <input type="hidden" name="amountSen" value="@Model.AmountSen" />
+            <input type="hidden" name="currency" value="@Model.Currency" />
+            <input type="hidden" name="returnUrl" value="@ViewBag.ReturnUrl" />
+            <input type="hidden" name="outcome" id="outcomeInput" value="Success" />
+
+            <label class="form-label small fw-semibold text-muted text-uppercase mb-2">Payment Method</label>
+            <div class="btn-group w-100 mb-4" role="group">
+                <input type="radio" class="btn-check" name="payMethod" id="methodCard" checked>
+                <label class="btn ns-method-btn btn-sm py-2" for="methodCard" onclick="switchMethod('card')">Card</label>
+
+                <input type="radio" class="btn-check" name="payMethod" id="methodFpx">
+                <label class="btn ns-method-btn btn-sm py-2" for="methodFpx" onclick="switchMethod('fpx')">FPX</label>
+
+                <input type="radio" class="btn-check" name="payMethod" id="methodWallet">
+                <label class="btn ns-method-btn btn-sm py-2" for="methodWallet" onclick="switchMethod('wallet')">eWallet</label>
+            </div>
+
+            <!-- Card Section -->
+            <div id="section-card">
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold">Cardholder Name</label>
+                    <input type="text" class="form-control" placeholder="e.g. Aiman Hakim" required />
+                </div>
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold">Card Number</label>
+                    <input type="text" class="form-control font-monospace" placeholder="4532 •••• •••• 8910" maxlength="19" required />
+                </div>
+                <div class="row g-2 mb-4">
+                    <div class="col-6">
+                        <label class="form-label small fw-semibold">Expiry Date</label>
+                        <input type="text" class="form-control font-monospace" placeholder="MM/YY" maxlength="5" required />
+                    </div>
+                    <div class="col-6">
+                        <label class="form-label small fw-semibold">CVV</label>
+                        <input type="password" class="form-control font-monospace" placeholder="•••" maxlength="4" required />
+                    </div>
+                </div>
+            </div>
+
+            <!-- FPX Section -->
+            <div id="section-fpx" class="d-none mb-4">
+                <label class="form-label small fw-semibold">Select Bank</label>
+                <select class="form-select">
+                    <option selected>Maybank2u</option>
+                    <option>CIMB Clicks</option>
+                    <option>Public Bank</option>
+                    <option>RHB Now</option>
+                    <option>Bank Islam</option>
+                    <option>Hong Leong Connect</option>
+                </select>
+                <div class="form-text mt-2">Proceed securely via FPX Online Banking.</div>
+            </div>
+
+            <!-- eWallet Section -->
+            <div id="section-wallet" class="d-none mb-4">
+                <label class="form-label small fw-semibold">Select eWallet</label>
+                <select class="form-select mb-3">
+                    <option selected>Touch 'n Go eWallet</option>
+                    <option>GrabPay</option>
+                    <option>MAE by Maybank2u</option>
+                </select>
+                <div class="ns-summary-box p-3 text-center small text-muted">
+                    Click below to authorize payment with your eWallet.
+                </div>
+            </div>
+
+            <div class="d-grid gap-2">
+                <button type="submit" class="btn btn-ns-primary btn-lg fw-semibold py-2" onclick="setOutcome('Success')">
+                    Pay @Model.Currency @amountRm
+                </button>
+                <button type="submit" class="btn btn-link text-muted text-decoration-none small py-1" formnovalidate onclick="setOutcome('Failed')">
+                    Cancel and return to merchant
+                </button>
+            </div>
+        </form>
+
+        <div class="text-center mt-4 pt-3 border-top">
+            <small class="text-muted">Secured with <strong>HMACSHA256</strong> webhook signing</small>
+        </div>
+    </div>
+</div>
+
+<script>
+    function switchMethod(method) {
+        document.getElementById('section-card').classList.toggle('d-none', method !== 'card');
+        document.getElementById('section-fpx').classList.toggle('d-none', method !== 'fpx');
+        document.getElementById('section-wallet').classList.toggle('d-none', method !== 'wallet');
+
+        const cardInputs = document.querySelectorAll('#section-card input');
+        cardInputs.forEach(input => input.required = (method === 'card'));
+    }
+
+    function setOutcome(outcome) {
+        document.getElementById('outcomeInput').value = outcome;
+    }
+</script>

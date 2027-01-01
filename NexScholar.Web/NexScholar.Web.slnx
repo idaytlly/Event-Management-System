@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="NexScholar.PaymentGateway/NexScholar.PaymentGateway.csproj" Id="f903b856-6079-471f-b33c-52e7266a05fd" />
+  <Project Path="NexScholar.Web/NexScholar.Web.csproj" />
+</Solution>
